@@ -3,9 +3,8 @@ import { load } from 'cheerio'
 import pug from 'pug'
 import { describe, it, expect } from 'vitest'
 
-// The `+picture` mixin (D9), rendered from a fixture `meta.images` entry. The
-// pug path is cwd-relative like the fleet's other template tests, so this
-// passes only when vitest runs from the package root.
+// The `+picture` mixin, rendered from a fixture `meta.images` entry. The pug
+// filename is anchored at this test file, so the include resolves from any cwd.
 
 const image = {
     src: '/_img/hero-aaaaaaaa-1200.jpg',
@@ -23,7 +22,7 @@ const image = {
 
 const render = (call, locals = {}) =>
     pug.render(`doctype html\ninclude ../views/picture.pug\n${call}`, {
-        filename: path.resolve('test/template.pug'),
+        filename: path.resolve(import.meta.dirname, 'template.pug'),
         image,
         ...locals,
     })
