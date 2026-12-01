@@ -1,5 +1,5 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { resolveTheme } from '@nera-static/core/theme'
 
 // URL in the rendered HTML → absolute source file (ROADMAP D5).

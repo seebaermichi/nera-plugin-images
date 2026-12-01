@@ -1,4 +1,4 @@
-import fs from 'fs'
+import fs from 'node:fs'
 import { imageKey, sourceDigest, variantFileName, variantHash } from './cache.js'
 import { encodeVariant, placeholderOf, planVariants, readSourceMeta } from './transform.js'
 
@@ -72,7 +72,7 @@ export function createGenerator({ cache, queue, encode = encodeVariant, placehol
                     queue.add(async () => {
                         await encode(bytes, variant, cache.filePath(variant.file))
                         encoded++
-                    }, variant.file)
+                    }, variant.file),
                 ),
         ])
 

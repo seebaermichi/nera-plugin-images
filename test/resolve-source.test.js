@@ -1,6 +1,6 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { isInside, resolveSource, sourceRoots } from '../src/resolve-source.js'
 
@@ -51,7 +51,7 @@ describe('resolveSource', () => {
 
     it('prefers the site over the theme and falls back to the theme', () => {
         expect(resolve('/images/both.png').file).toBe(
-            path.join(siteAssets, 'images', 'both.png')
+            path.join(siteAssets, 'images', 'both.png'),
         )
         expect(resolve('/images/theme-only.avif')).toMatchObject({
             file: path.join(themeAssets, 'images', 'theme-only.avif'),
@@ -61,23 +61,23 @@ describe('resolveSource', () => {
 
     it('resolves page-relative URLs against meta.href', () => {
         expect(resolve('local.webp', { pageHref: '/blog/post.html' }).file).toBe(
-            path.join(siteAssets, 'blog', 'local.webp')
+            path.join(siteAssets, 'blog', 'local.webp'),
         )
         expect(resolve('./local.webp', { pageHref: '/blog/post.html' }).file).toBe(
-            path.join(siteAssets, 'blog', 'local.webp')
+            path.join(siteAssets, 'blog', 'local.webp'),
         )
         expect(resolve('../images/photo.jpg', { pageHref: '/blog/post.html' }).file).toBe(
-            path.join(siteAssets, 'images', 'photo.jpg')
+            path.join(siteAssets, 'images', 'photo.jpg'),
         )
     })
 
     it('strips base_path from root-absolute URLs only', () => {
         expect(resolve('/sub/images/photo.jpg', { basePath: '/sub' }).pathname).toBe(
-            '/images/photo.jpg'
+            '/images/photo.jpg',
         )
         // Not under the prefix: resolved as-is.
         expect(resolve('/images/photo.jpg', { basePath: '/sub' }).pathname).toBe(
-            '/images/photo.jpg'
+            '/images/photo.jpg',
         )
         // `/subway` is not under `/sub`.
         expect(resolve('/subway/x.jpg', { basePath: '/sub' })).toEqual({ skip: 'missing' })
@@ -94,13 +94,13 @@ describe('resolveSource', () => {
 
     it('decodes percent-encoding and matches extensions case-insensitively', () => {
         expect(resolve('/images/Stra%C3%9Fe%20am%20Meer.JPG').file).toBe(
-            path.join(siteAssets, 'images', 'Straße am Meer.JPG')
+            path.join(siteAssets, 'images', 'Straße am Meer.JPG'),
         )
     })
 
     it('clamps .. at the URL root, so it never leaves the roots', () => {
         expect(resolve('/../../images/photo.jpg').file).toBe(
-            path.join(siteAssets, 'images', 'photo.jpg')
+            path.join(siteAssets, 'images', 'photo.jpg'),
         )
         expect(resolve('../../../../etc/passwd.jpg', { pageHref: '/a/b.html' })).toEqual({
             skip: 'missing',

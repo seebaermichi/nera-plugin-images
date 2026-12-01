@@ -1,6 +1,6 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { afterEach, describe, it, expect } from 'vitest'
 import { assertCoreVersion, coreVersion, satisfies } from '../src/guard.js'
 
@@ -43,7 +43,7 @@ describe('coreVersion', () => {
             fs.mkdirSync(pkg, { recursive: true })
             fs.writeFileSync(
                 path.join(pkg, 'package.json'),
-                JSON.stringify({ name: '@nera-static/core', version: core })
+                JSON.stringify({ name: '@nera-static/core', version: core }),
             )
         }
         return dir

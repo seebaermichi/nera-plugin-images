@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import path from 'path'
-import { fileURLToPath } from 'url'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { publishTemplates } from '@nera-static/plugin-utils'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))

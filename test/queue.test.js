@@ -28,7 +28,7 @@ describe('createQueue', () => {
                 await gate.promise
                 active--
                 return i
-            })
+            }),
         )
         await tick()
         expect(queue.running).toBe(2)

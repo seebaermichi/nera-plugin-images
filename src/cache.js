@@ -1,6 +1,6 @@
-import crypto from 'crypto'
-import fs from 'fs'
-import path from 'path'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
 import { slugify } from '@nera-static/plugin-utils'
 import { EXTENSIONS } from './transform.js'
 import { warn } from './warn.js'
@@ -123,11 +123,11 @@ export function openCache(dir) {
         /** Write the manifest (temp file + rename, so it is never half-written). */
         save() {
             const sorted = Object.fromEntries(
-                Object.keys(entries).sort().map((key) => [key, entries[key]])
+                Object.keys(entries).sort().map((key) => [key, entries[key]]),
             )
             writeAtomic(
                 manifestFile,
-                `${JSON.stringify({ version: CACHE_VERSION, entries: sorted }, null, 2)}\n`
+                `${JSON.stringify({ version: CACHE_VERSION, entries: sorted }, null, 2)}\n`,
             )
         },
 

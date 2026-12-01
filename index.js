@@ -7,8 +7,8 @@
 // placeholder. `getAssets` (core >= 4.13.0) then prunes the cache and
 // hands its files to core, which copies them to `public/<output_path>`.
 // See ROADMAP.md for the decisions (D1–D13) behind each step.
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { openCache } from './src/cache.js'
 import { loadConfig } from './src/config.js'
 import { frontmatterImages } from './src/frontmatter.js'
@@ -49,7 +49,7 @@ function coreCheck(cwd) {
     }
 }
 
-export async function getMetaData({ app, pagesData }) {
+export async function getMetaData({ app = {}, pagesData = [] } = {}) {
     const cwd = process.cwd()
     const config = loadConfig({ cwd, app })
     const roots = sourceRoots({ app, cwd })
@@ -169,7 +169,7 @@ export async function getMetaData({ app, pagesData }) {
 
         const changed = rewritten.html !== page.content || frontmatter.meta !== page.meta
         result.push(
-            changed ? { ...page, content: rewritten.html, meta: frontmatter.meta } : page
+            changed ? { ...page, content: rewritten.html, meta: frontmatter.meta } : page,
         )
     }
 
@@ -179,7 +179,7 @@ export async function getMetaData({ app, pagesData }) {
             ? ''
             : `, ${generator.placeholders} placeholder(s) computed`
         console.log(
-            `🖼️  plugin-images: ${images} image(s), ${generator.encoded} variant(s) encoded${placeholders}`
+            `🖼️  plugin-images: ${images} image(s), ${generator.encoded} variant(s) encoded${placeholders}`,
         )
     }
     return result

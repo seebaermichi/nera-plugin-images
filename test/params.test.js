@@ -10,7 +10,7 @@ describe('parseParams (D7)', () => {
 
     it('reads every parameter of the table', () => {
         const params = parseParams(
-            '?w=800&h=450&fit=cover&focus=30,60&q=60&formats=webp&sizes=50vw&loading=eager'
+            '?w=800&h=450&fit=cover&focus=30,60&q=60&formats=webp&sizes=50vw&loading=eager',
         )
         expect(params.options).toEqual({
             w: 800,

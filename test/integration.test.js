@@ -1,7 +1,7 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { load } from 'cheerio'
 import sharp from 'sharp'
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest'
@@ -24,11 +24,11 @@ function makeSite(root, { appYaml = '' } = {}) {
     write(path.join(root, 'config', 'app.yaml'), `name: Demo\nlang: en\n${appYaml}`)
     write(
         path.join(root, 'views', 'layout.pug'),
-        'doctype html\nhtml\n  body\n    main!= content'
+        'doctype html\nhtml\n  body\n    main!= content',
     )
     write(
         path.join(root, 'plugins', 'images', 'index.js'),
-        `export * from '${pathToFileURL(pluginEntry).href}'\n`
+        `export * from '${pathToFileURL(pluginEntry).href}'\n`,
     )
 }
 
@@ -64,7 +64,7 @@ const urlsOf = (srcset) => srcset.split(',').map((s) => s.trim().split(' ')[0])
 
 function mtimes(dir) {
     return Object.fromEntries(
-        fs.readdirSync(dir).sort().map((name) => [name, fs.statSync(path.join(dir, name)).mtimeMs])
+        fs.readdirSync(dir).sort().map((name) => [name, fs.statSync(path.join(dir, name)).mtimeMs]),
     )
 }
 
@@ -105,8 +105,8 @@ describe('a site with images', () => {
                     '![Remote](https://example.com/x.jpg)',
                     '',
                     '![Gone](/images/missing.jpg)',
-                ].join('\n')
-            )
+                ].join('\n'),
+            ),
         )
         write(path.join(root, 'pages', 'blog', 'post.md'), page('![Same photo](../images/photo.jpg)'))
         write(path.join(root, 'pages', 'plain.md'), page('No images here.'))
@@ -246,8 +246,8 @@ describe('query parameters and captions from Markdown', () => {
                         '![Wide](/images/photo.jpg?w=400&ratio=16:9&focus=50,0&formats=webp "A caption")',
                         '',
                         'Inline ![Alpha](/images/alpha.png?skip "Kept title") image.',
-                    ].join('\n')
-                )
+                    ].join('\n'),
+                ),
             )
             await build(root)
 
@@ -280,7 +280,7 @@ describe('a frontmatter image through the +picture mixin', () => {
             // What `npm run publish-template` puts there.
             write(
                 path.join(root, 'views', 'vendor', 'plugin-images', 'picture.pug'),
-                fs.readFileSync(path.resolve(path.dirname(pluginEntry), 'views', 'picture.pug'), 'utf-8')
+                fs.readFileSync(path.resolve(path.dirname(pluginEntry), 'views', 'picture.pug'), 'utf-8'),
             )
             write(
                 path.join(root, 'views', 'hero.pug'),
@@ -296,11 +296,11 @@ describe('a frontmatter image through the +picture mixin', () => {
                     '    header',
                     '      +picture(meta.images && meta.images.image, { alt: meta.title, loading: \'eager\' })',
                     '    main!= content',
-                ].join('\n')
+                ].join('\n'),
             )
             write(
                 path.join(root, 'pages', 'index.md'),
-                '---\ntitle: Hero\nlayout: hero.pug\nimage: /images/photo.jpg\n---\nText.\n'
+                '---\ntitle: Hero\nlayout: hero.pug\nimage: /images/photo.jpg\n---\nText.\n',
             )
             write(path.join(root, 'pages', 'none.md'), '---\ntitle: None\nlayout: hero.pug\n---\nText.\n')
             await build(root)
@@ -343,12 +343,14 @@ describe('placeholders end to end (D10)', () => {
             await build(root)
             const style = html(root, 'index.html')('img[alt="A photo"]').attr('style')
             const manifest = JSON.parse(
-                fs.readFileSync(path.join(root, '.nera-cache', 'images', 'manifest.json'), 'utf-8')
+                fs.readFileSync(path.join(root, '.nera-cache', 'images', 'manifest.json'), 'utf-8'),
             )
             const entries = Object.values(manifest.entries)
 
             expect(logged(log)).toMatch(/2 image\(s\), \d+ variant\(s\) encoded, 2 placeholder\(s\) computed/)
-            expect(style).toMatch(/^background-image:url\(data:image\/webp;base64,[A-Za-z0-9+/]+=*\);background-size:cover$/)
+            expect(style).toMatch(
+                /^background-image:url\(data:image\/webp;base64,[A-Za-z0-9+/]+=*\);background-size:cover$/,
+            )
             expect(html(root, 'index.html')('img[alt="Alpha"]').attr('style')).toBeUndefined()
             expect(entries.map((e) => e.blur).filter(Boolean)).toEqual([style.slice(21, style.indexOf(');'))])
             expect(entries.filter((e) => e.transparent)).toHaveLength(1)

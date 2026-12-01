@@ -1,5 +1,5 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import sharp from 'sharp'
 
 // What to produce for one source image (planVariants, pure) and how to produce
@@ -142,7 +142,7 @@ export function planVariants(source, options) {
     let candidates
     if (w) {
         candidates = [...widths.filter((x) => x < w), w, 2 * w].map((x) =>
-            Math.min(x, max)
+            Math.min(x, max),
         )
     } else {
         candidates = widths.filter((x) => x <= max)
@@ -168,7 +168,7 @@ export function planVariants(source, options) {
             fit: geo.fit,
             crop: geo.crop,
             aspect: geo.aspect,
-        }))
+        })),
     )
 }
 
@@ -195,18 +195,18 @@ function shape(input, { width, height, fit, crop }) {
 
 function encoder(image, { format, quality }) {
     switch (format) {
-    case 'avif':
-        return image.avif({ quality })
-    case 'webp':
-        return image.webp({ quality })
-    case 'png':
-        // Lossless; `quality` only matters with palette quantisation, which
-        // stays off (see the config reference).
-        return image.png()
-    case 'jpeg':
-        return image.flatten({ background: '#ffffff' }).jpeg({ quality, mozjpeg: true })
-    default:
-        throw new Error(`unsupported output format "${format}"`)
+        case 'avif':
+            return image.avif({ quality })
+        case 'webp':
+            return image.webp({ quality })
+        case 'png':
+            // Lossless; `quality` only matters with palette quantisation, which
+            // stays off (see the config reference).
+            return image.png()
+        case 'jpeg':
+            return image.flatten({ background: '#ffffff' }).jpeg({ quality, mozjpeg: true })
+        default:
+            throw new Error(`unsupported output format "${format}"`)
     }
 }
 

@@ -1,4 +1,4 @@
-import path from 'path'
+import path from 'node:path'
 import { load } from 'cheerio'
 import pug from 'pug'
 import { describe, it, expect } from 'vitest'
@@ -30,20 +30,18 @@ const render = (call, locals = {}) =>
 
 describe('+picture mixin', () => {
     it('renders the same <picture> markup as the content pass', () => {
-        // eslint-disable-next-line quotes
-        expect(render(`+picture(image, { alt: 'A hero' })`)).toBe(
+        expect(render("+picture(image, { alt: 'A hero' })")).toBe(
             '<!DOCTYPE html><picture>' +
                 '<source type="image/avif" srcset="/_img/hero-bbbbbbbb-480.avif 480w, /_img/hero-bbbbbbbb-1200.avif 1200w" sizes="100vw">' +
                 '<source type="image/webp" srcset="/_img/hero-cccccccc-480.webp 480w, /_img/hero-cccccccc-1200.webp 1200w" sizes="100vw">' +
                 '<img src="/_img/hero-aaaaaaaa-1200.jpg" srcset="/_img/hero-aaaaaaaa-480.jpg 480w, /_img/hero-aaaaaaaa-1200.jpg 1200w" sizes="100vw" width="1200" height="800" alt="A hero" loading="lazy" decoding="async">' +
-                '</picture>'
+                '</picture>',
         )
     })
 
     it('takes class, sizes, eager loading and extra attributes', () => {
         const $ = load(
-            // eslint-disable-next-line quotes
-            render(`+picture(image, { alt: '', class: 'hero', sizes: '50vw', loading: 'eager' })(data-zoom)`)
+            render("+picture(image, { alt: '', class: 'hero', sizes: '50vw', loading: 'eager' })(data-zoom)"),
         )
         const img = $('picture img')
 
@@ -68,13 +66,12 @@ describe('+picture mixin', () => {
 
     it('renders nothing for a missing entry', () => {
         expect(render('+picture(undefined)\n+picture(meta.images && meta.images.image)', { meta: {} })).toBe(
-            '<!DOCTYPE html>'
+            '<!DOCTYPE html>',
         )
     })
 
     it('escapes the alt text', () => {
-        // eslint-disable-next-line quotes
-        expect(render(`+picture(image, { alt: '"A" <b>' })`)).toContain('alt="&quot;A&quot; &lt;b&gt;"')
+        expect(render('+picture(image, { alt: \'"A" <b>\' })')).toContain('alt="&quot;A&quot; &lt;b&gt;"')
     })
 
     it('renders a placeholder as the <img> style, like the content pass', () => {

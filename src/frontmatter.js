@@ -33,7 +33,7 @@ export async function frontmatterImages(meta, { keys, prepare }) {
         // An author's own `images:` (a gallery list, say) is theirs; merging
         // into it or replacing it would break the page's templates.
         warn(
-            `${meta.href || '/index.html'}: meta.images is already set by the page and is not a mapping, frontmatter images not prepared`
+            `${meta.href || '/index.html'}: meta.images is already set by the page and is not a mapping, frontmatter images not prepared`,
         )
         return { meta, count: 0 }
     }

@@ -1,6 +1,6 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
     CACHE_VERSION,
@@ -33,7 +33,7 @@ describe('keys and names', () => {
 
     it('stringifies independent of key order and drops undefined', () => {
         expect(stableStringify({ b: 1, a: [{ d: 2, c: undefined }] })).toBe(
-            stableStringify({ a: [{ d: 2 }], b: 1 })
+            stableStringify({ a: [{ d: 2 }], b: 1 }),
         )
         expect(stableStringify({ a: 1 })).not.toBe(stableStringify({ a: '1' }))
     })
@@ -71,16 +71,16 @@ describe('keys and names', () => {
 
     it('names files <basename>-<hash8>-<width>.<ext>', () => {
         expect(variantFileName('/a/zerpensafari-iphone.jpg', '3f9a1c2e', variant)).toBe(
-            'zerpensafari-iphone-3f9a1c2e-800.avif'
+            'zerpensafari-iphone-3f9a1c2e-800.avif',
         )
         expect(variantFileName('/a/x.png', '00000000', { width: 10, format: 'jpeg' })).toBe(
-            'x-00000000-10.jpg'
+            'x-00000000-10.jpg',
         )
         expect(variantFileName('/a/Straße am Meer.JPG', 'abcdef12', { width: 480, format: 'webp' })).toBe(
-            'strasse-am-meer-abcdef12-480.webp'
+            'strasse-am-meer-abcdef12-480.webp',
         )
         expect(variantFileName('/a/日本.png', 'abcdef12', { width: 480, format: 'png' })).toBe(
-            'image-abcdef12-480.png'
+            'image-abcdef12-480.png',
         )
     })
 })
@@ -144,14 +144,16 @@ describe('openCache', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
         expect(openCache(dir).keys()).toEqual([])
-        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^⚠️ plugin-images: ignoring unreadable cache manifest/))
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringMatching(/^⚠️ plugin-images: ignoring unreadable cache manifest/),
+        )
         warn.mockRestore()
     })
 
     it('starts empty on a manifest from another cache version', () => {
         fs.writeFileSync(
             path.join(dir, 'manifest.json'),
-            JSON.stringify({ version: CACHE_VERSION + 1, entries: { a: { files: [] } } })
+            JSON.stringify({ version: CACHE_VERSION + 1, entries: { a: { files: [] } } }),
         )
 
         expect(openCache(dir).keys()).toEqual([])

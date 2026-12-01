@@ -3,18 +3,19 @@
     "version": "1.0.3",
     "description": "A plugin for Nera static site generator to generate responsive, modern-format images (AVIF/WebP, srcset, width/height, lazy loading) at build time.",
     "main": "index.js",
-    "scripts": {
-        "publish-template": "node ./bin/publish-template.js",
-        "lint": "eslint .",
-        "test": "vitest",
-        "prepare": "husky"
-    },
     "type": "module",
     "exports": {
         ".": "./index.js"
     },
     "bin": {
         "nera-images": "bin/publish-template.js"
+    },
+    "scripts": {
+        "publish-template": "node ./bin/publish-template.js",
+        "lint": "nera-stan",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "prepare": "husky"
     },
     "files": [
         "bin",
@@ -47,23 +48,24 @@
     "publishConfig": {
         "access": "public"
     },
+    "sideEffects": false,
+    "engines": {
+        "node": ">=22.12.0"
+    },
     "peerDependencies": {
         "@nera-static/core": ">=4.13.0"
     },
     "dependencies": {
-        "@nera-static/plugin-utils": "^1.6.1",
+        "@nera-static/plugin-utils": "^1.10.0",
         "cheerio": "^1.2.0",
         "sharp": "^0.35.5"
     },
-    "engines": {
-        "node": ">=20.18.1"
-    },
     "devDependencies": {
-        "@nera-static/core": "^4.13.0",
-        "eslint": "^10.8.0",
+        "@nera-static/core": "^4.20.0",
+        "@nera-static/stan": "^1.2.0",
+        "@nera-static/test-utils": "^1.1.0",
         "husky": "^9.1.7",
         "pug": "^3.0.4",
-        "vitest": "^5.0.0"
-    },
-    "sideEffects": false
+        "vitest": "^5.1.2"
+    }
 }

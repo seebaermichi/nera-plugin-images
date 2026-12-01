@@ -1,5 +1,5 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import sharp from 'sharp'
 
 // Fixture images are generated at test time so no binary blobs land in git.
@@ -85,7 +85,7 @@ function makeSvg(file) {
 
     fs.writeFileSync(
         file,
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#336699"/></svg>\n`
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#336699"/></svg>\n`,
     )
 }
 
@@ -93,8 +93,8 @@ async function makeGif(file) {
     const { width, height } = FIXTURES.gif
     const frames = await Promise.all(
         ['#ff0000', '#00ff00'].map((color) =>
-            solid(width, height, color).png().toBuffer()
-        )
+            solid(width, height, color).png().toBuffer(),
+        ),
     )
 
     await sharp(frames, { join: { animated: true } })
@@ -115,7 +115,7 @@ export async function makeImages(dir) {
         Object.entries(FIXTURES).map(([key, { file }]) => [
             key,
             path.join(dir, file),
-        ])
+        ]),
     )
 
     await Promise.all([

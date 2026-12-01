@@ -1,5 +1,5 @@
-import { createRequire } from 'module'
-import path from 'path'
+import { createRequire } from 'node:module'
+import path from 'node:path'
 
 // D12 runtime safety net. The plugin rewrites pages to reference files it only
 // hands to core through `getAssets`, which core calls from 4.13.0 on. On an
@@ -68,6 +68,6 @@ export function assertCoreVersion(version) {
         `plugin-images: @nera-static/core ${version} is too old; this plugin needs ` +
             `>= ${REQUIRED_CORE} (the getAssets hook). Without it, pages would link ` +
             'to image files that are never copied to public/. Update with ' +
-            '`npm update @nera-static/nera` (or `@nera-static/core`).'
+            '`npm update @nera-static/nera` (or `@nera-static/core`).',
     )
 }

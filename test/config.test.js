@@ -1,6 +1,6 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { defaults, loadConfig, normalizeConfig } from '../src/config.js'
 
@@ -178,7 +178,7 @@ describe('loadConfig', () => {
         fs.mkdirSync(path.join(dir, 'config'))
         fs.writeFileSync(
             path.join(dir, 'config', 'images.yaml'),
-            'widths: [320, 640]\nquality:\n    avif: 45\n'
+            'widths: [320, 640]\nquality:\n    avif: 45\n',
         )
 
         const config = loadConfig({ cwd: dir })

@@ -1,6 +1,6 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import sharp from 'sharp'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import {
@@ -107,7 +107,7 @@ describe('planVariants: formats and quality', () => {
     it('forces the fallback format when asked (the og preset is always JPEG)', () => {
         const variants = planVariants(
             { width: 300, height: 200, format: 'png' },
-            { ...config, formats: [], fallback: 'jpeg' }
+            { ...config, formats: [], fallback: 'jpeg' },
         )
         expect(variants.map((v) => [v.format, v.quality])).toEqual([['jpeg', 78]])
     })

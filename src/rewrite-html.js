@@ -182,7 +182,7 @@ function figureSlot(node) {
     const parent = node.parent()
     if (!parent.is('p') || Object.keys(parent.attr() || {}).length > 0) return null
     const alone = parent.contents().toArray().every((child) =>
-        child === node[0] || (child.type === 'text' && child.data.trim() === '')
+        child === node[0] || (child.type === 'text' && child.data.trim() === ''),
     )
     return alone ? parent : null
 }
@@ -279,7 +279,7 @@ export async function rewriteHtml(html, { handle, outputPath, sizes, eagerFirst,
                 $('<figure>')
                     .addClass('nera-image')
                     .append(picture)
-                    .append($('<figcaption>').addClass('nera-image__caption').text(title))
+                    .append($('<figcaption>').addClass('nera-image__caption').text(title)),
             )
         } else {
             node.replaceWith(picture)

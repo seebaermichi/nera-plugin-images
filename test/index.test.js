@@ -1,6 +1,6 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { load } from 'cheerio'
 import sharp from 'sharp'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -46,7 +46,7 @@ describe('D12 core version guard', () => {
         const pages = [pageWith('<img src="/images/alpha.png">')]
 
         await expect(getMetaData({ app: app(), pagesData: pages })).rejects.toThrow(
-            /@nera-static\/core 4\.12\.0 is too old.*>= 4\.13\.0/
+            /@nera-static\/core 4\.12\.0 is too old.*>= 4\.13\.0/,
         )
         expect(fs.existsSync(path.join(root, '.nera-cache'))).toBe(false)
     })
@@ -138,7 +138,7 @@ describe('query parameters and figure (D7, D8)', () => {
 
     it('honours formats, sizes and loading', async () => {
         const $ = await run(
-            '<img src="/images/alpha.png?formats=webp"><img src="/images/alpha.png?formats=none&amp;sizes=50vw&amp;loading=eager">'
+            '<img src="/images/alpha.png?formats=webp"><img src="/images/alpha.png?formats=none&amp;sizes=50vw&amp;loading=eager">',
         )
         const [first, second] = [$('img').eq(0), $('img').eq(1)]
 
@@ -166,7 +166,7 @@ describe('query parameters and figure (D7, D8)', () => {
         expect($('picture')).toHaveLength(1)
         expect($('img').attr('sizes')).toBe('100vw')
         expect(warnings()).toContain(
-            'plugin-images: /blog/x.html: unknown parameter "foo" ignored: /images/alpha.png?foo=1&w=abc'
+            'plugin-images: /blog/x.html: unknown parameter "foo" ignored: /images/alpha.png?foo=1&w=abc',
         )
         expect(warnings()).toContain('/blog/x.html: invalid w "abc", using the default: /images/alpha.png?foo=1&w=abc')
     })

@@ -12,7 +12,7 @@ function fakeImage(base = 'photo', { formats = ['avif', 'webp', 'jpeg'], ext } =
             height: width * 0.75,
             format,
             file: `${base}-0123abcd-${width}.${exts[format]}`,
-        }))
+        })),
     )
     return { width: 1200, height: 900, variants }
 }
@@ -29,12 +29,11 @@ describe('rewriteHtml markup (D6 contract)', () => {
         const { html, count } = await rewrite(
             '<p><img src="/images/photo.jpg" alt="A photo"></p>',
             async () => hit(),
-            { eagerFirst: false }
+            { eagerFirst: false },
         )
 
         expect(count).toBe(1)
-        // eslint-disable-next-line quotes -- vitest writes inline snapshots in backticks
-        expect(html).toMatchInlineSnapshot(`"<p><picture><source type="image/avif" srcset="/_img/photo-0123abcd-480.avif 480w, /_img/photo-0123abcd-800.avif 800w, /_img/photo-0123abcd-1200.avif 1200w" sizes="100vw"><source type="image/webp" srcset="/_img/photo-0123abcd-480.webp 480w, /_img/photo-0123abcd-800.webp 800w, /_img/photo-0123abcd-1200.webp 1200w" sizes="100vw"><img src="/_img/photo-0123abcd-1200.jpg" srcset="/_img/photo-0123abcd-480.jpg 480w, /_img/photo-0123abcd-800.jpg 800w, /_img/photo-0123abcd-1200.jpg 1200w" sizes="100vw" width="1200" height="900" alt="A photo" loading="lazy" decoding="async"></picture></p>"`)
+        expect(html).toMatchInlineSnapshot('"<p><picture><source type="image/avif" srcset="/_img/photo-0123abcd-480.avif 480w, /_img/photo-0123abcd-800.avif 800w, /_img/photo-0123abcd-1200.avif 1200w" sizes="100vw"><source type="image/webp" srcset="/_img/photo-0123abcd-480.webp 480w, /_img/photo-0123abcd-800.webp 800w, /_img/photo-0123abcd-1200.webp 1200w" sizes="100vw"><img src="/_img/photo-0123abcd-1200.jpg" srcset="/_img/photo-0123abcd-480.jpg 480w, /_img/photo-0123abcd-800.jpg 800w, /_img/photo-0123abcd-1200.jpg 1200w" sizes="100vw" width="1200" height="900" alt="A photo" loading="lazy" decoding="async"></picture></p>"')
     })
 
     it('makes the first rewritten image of the page eager, the rest lazy', async () => {
@@ -68,19 +67,19 @@ describe('rewriteHtml markup (D6 contract)', () => {
 
     it('emits a bare <img> with srcset when there is no modern format', async () => {
         const { html } = await rewrite('<img src="/a.jpg" alt="x">', async () =>
-            hit('a', { formats: ['jpeg'] })
+            hit('a', { formats: ['jpeg'] }),
         )
         const $ = load(html, null, false)
 
         expect($('picture')).toHaveLength(0)
         expect($('img').attr('srcset')).toBe(
-            '/_img/a-0123abcd-480.jpg 480w, /_img/a-0123abcd-800.jpg 800w, /_img/a-0123abcd-1200.jpg 1200w'
+            '/_img/a-0123abcd-480.jpg 480w, /_img/a-0123abcd-800.jpg 800w, /_img/a-0123abcd-1200.jpg 1200w',
         )
     })
 
     it('uses the last format as the fallback (a WebP source has no webp <source>)', async () => {
         const { html } = await rewrite('<img src="/a.webp">', async () =>
-            hit('a', { formats: ['avif', 'webp'] })
+            hit('a', { formats: ['avif', 'webp'] }),
         )
         const $ = load(html, null, false)
 
@@ -112,7 +111,7 @@ describe('imgAttributes', () => {
         const attrs = imgAttributes(
             { src: '/orig.jpg', alt: 'A', class: 'c', id: 'i', title: 'T', 'data-x': '1', width: '99' },
             image,
-            false
+            false,
         )
         expect(Object.keys(attrs)).toEqual([
             'src', 'srcset', 'sizes', 'width', 'height',
@@ -200,7 +199,7 @@ describe('rewriteHtml skip rules (D5)', () => {
         const delays = { '/a.jpg': 30, '/b.jpg': 0 }
         const handle = (src) =>
             new Promise((resolve) =>
-                setTimeout(() => resolve(hit(src.slice(1, 2))), delays[src])
+                setTimeout(() => resolve(hit(src.slice(1, 2))), delays[src]),
             )
         const { html } = await rewrite('<img src="/a.jpg"><img src="/b.jpg">', handle)
         const imgs = load(html, null, false)('img')
@@ -214,7 +213,7 @@ describe('rewriteHtml skip rules (D5)', () => {
 describe('rewriteHtml per-image options (D7)', () => {
     it('uses the sizes the handler returns for this image', async () => {
         const { html } = await rewrite('<img src="/a.jpg"><img src="/b.jpg">', async (src) =>
-            src === '/a.jpg' ? { ...hit(), sizes: '50vw' } : hit()
+            src === '/a.jpg' ? { ...hit(), sizes: '50vw' } : hit(),
         )
         const $ = load(html, null, false)
 
@@ -226,7 +225,7 @@ describe('rewriteHtml per-image options (D7)', () => {
     it('lets loading from the handler override the eager-first choice and the author', async () => {
         const { html } = await rewrite(
             '<img src="/a.jpg"><img src="/b.jpg" loading="lazy">',
-            async (src) => ({ ...hit(), loading: src === '/a.jpg' ? 'lazy' : 'eager' })
+            async (src) => ({ ...hit(), loading: src === '/a.jpg' ? 'lazy' : 'eager' }),
         )
         const imgs = load(html, null, false)('img')
 
@@ -238,7 +237,7 @@ describe('rewriteHtml per-image options (D7)', () => {
     it('puts a { src } answer in place and leaves everything else as it was', async () => {
         const { html, count } = await rewrite(
             '<p><img src="/a.jpg?skip" alt="x"><img src="/b.jpg"></p>',
-            async (src) => (src === '/a.jpg?skip' ? { src: '/a.jpg' } : hit())
+            async (src) => (src === '/a.jpg?skip' ? { src: '/a.jpg' } : hit()),
         )
         const $ = load(html, null, false)
 
@@ -261,11 +260,10 @@ describe('rewriteHtml <figure> from the title (D8)', () => {
 
     it('replaces the paragraph of a lone captioned image with a figure', async () => {
         const { html } = await figure('<p><img src="/a.jpg" alt="A" title="The caption"></p>', async () =>
-            hit('a', { formats: ['webp', 'jpeg'] })
+            hit('a', { formats: ['webp', 'jpeg'] }),
         )
 
-        // eslint-disable-next-line quotes -- vitest writes inline snapshots in backticks
-        expect(html).toMatchInlineSnapshot(`"<figure class="nera-image"><picture><source type="image/webp" srcset="/_img/a-0123abcd-480.webp 480w, /_img/a-0123abcd-800.webp 800w, /_img/a-0123abcd-1200.webp 1200w" sizes="100vw"><img src="/_img/a-0123abcd-1200.jpg" srcset="/_img/a-0123abcd-480.jpg 480w, /_img/a-0123abcd-800.jpg 800w, /_img/a-0123abcd-1200.jpg 1200w" sizes="100vw" width="1200" height="900" alt="A" loading="lazy" decoding="async"></picture><figcaption class="nera-image__caption">The caption</figcaption></figure>"`)
+        expect(html).toMatchInlineSnapshot('"<figure class="nera-image"><picture><source type="image/webp" srcset="/_img/a-0123abcd-480.webp 480w, /_img/a-0123abcd-800.webp 800w, /_img/a-0123abcd-1200.webp 1200w" sizes="100vw"><img src="/_img/a-0123abcd-1200.jpg" srcset="/_img/a-0123abcd-480.jpg 480w, /_img/a-0123abcd-800.jpg 800w, /_img/a-0123abcd-1200.jpg 1200w" sizes="100vw" width="1200" height="900" alt="A" loading="lazy" decoding="async"></picture><figcaption class="nera-image__caption">The caption</figcaption></figure>"')
     })
 
     it('ignores whitespace around the image in its paragraph', async () => {
@@ -279,7 +277,7 @@ describe('rewriteHtml <figure> from the title (D8)', () => {
 
     it('wraps a bare <img> (no modern format) too', async () => {
         const { html } = await figure('<p><img src="/a.jpg" title="Cap"></p>', async () =>
-            hit('a', { formats: ['jpeg'] })
+            hit('a', { formats: ['jpeg'] }),
         )
         const $ = load(html, null, false)
         expect($('figure > img + figcaption')).toHaveLength(1)

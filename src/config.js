@@ -1,5 +1,5 @@
-import os from 'os'
-import path from 'path'
+import os from 'node:os'
+import path from 'node:path'
 import { getConfig } from '@nera-static/plugin-utils'
 import { warn } from './warn.js'
 
@@ -47,7 +47,7 @@ const show = (value) => JSON.stringify(value)
 
 function bad(key, value, fallback) {
     warn(
-        `config/images.yaml: invalid ${key} ${show(value)}, using ${show(fallback)}`
+        `config/images.yaml: invalid ${key} ${show(value)}, using ${show(fallback)}`,
     )
     return fallback
 }
@@ -59,7 +59,7 @@ function readFormats(value, fallback) {
     for (const format of value) {
         if (!MODERN_FORMATS.includes(format)) {
             warn(
-                `config/images.yaml: ignoring unknown format ${show(format)} (supported: ${MODERN_FORMATS.join(', ')})`
+                `config/images.yaml: ignoring unknown format ${show(format)} (supported: ${MODERN_FORMATS.join(', ')})`,
             )
         } else if (!formats.includes(format)) {
             formats.push(format)
@@ -77,7 +77,7 @@ function readWidths(value, fallback) {
     if (widths.length === 0) return bad('widths', value, fallback)
     if (widths.length !== value.length) {
         warn(
-            `config/images.yaml: ignoring widths that are not positive integers in ${show(value)}`
+            `config/images.yaml: ignoring widths that are not positive integers in ${show(value)}`,
         )
     }
 
