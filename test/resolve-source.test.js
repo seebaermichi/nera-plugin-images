@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { isInside, resolveSource, sourceRoots } from '../src/resolve-source.js'
+import { resolveSource, sourceRoots } from '../src/resolve-source.js'
 
 let dir
 let siteAssets
@@ -81,6 +81,11 @@ describe('resolveSource', () => {
         )
         // `/subway` is not under `/sub`.
         expect(resolve('/subway/x.jpg', { basePath: '/sub' })).toEqual({ skip: 'missing' })
+        // The prefix is stripped after decoding, and `basePath` itself is `/`.
+        expect(resolve('/%73ub/images/ph%6Fto.jpg', { basePath: '/sub' }).pathname).toBe(
+            '/images/photo.jpg',
+        )
+        expect(resolve('/sub', { basePath: '/sub' })).toEqual({ skip: 'unsupported' })
     })
 
     it('splits off query and hash and keeps them', () => {
@@ -131,20 +136,6 @@ describe('resolveSource', () => {
             touch(path.join(siteAssets, 'ext', `x.${ext}`))
             expect(resolve(`/ext/x.${ext}`).file).toBe(path.join(siteAssets, 'ext', `x.${ext}`))
         }
-    })
-})
-
-describe('isInside', () => {
-    it('accepts the root and paths below it', () => {
-        expect(isInside('/site/assets', '/site/assets')).toBe(true)
-        expect(isInside('/site/assets', '/site/assets/a/b.jpg')).toBe(true)
-        expect(isInside('/site/assets', '/site/assets/..hidden.jpg')).toBe(true)
-    })
-
-    it('rejects paths outside the root', () => {
-        expect(isInside('/site/assets', '/site/other/b.jpg')).toBe(false)
-        expect(isInside('/site/assets', '/site/assets-2/b.jpg')).toBe(false)
-        expect(isInside('/site/assets', '/etc/passwd')).toBe(false)
     })
 })
 

@@ -61,4 +61,16 @@ describe('frontmatterImages', () => {
         expect(result.meta).toBe(meta)
         expect(warn.mock.calls.join('\n')).toMatch(/\/g\.html: meta\.images is already set by the page and is not a mapping/)
     })
+
+    it('treats a frontmatter date in meta.images as no mapping, and warns', async () => {
+        // `images: 2026-10-01` parses to a Date, which is an object but no mapping.
+        const meta = { href: '/d.html', image: '/i.jpg', images: new Date('2026-10-01') }
+        const untouched = vi.fn(prepare)
+        const result = await frontmatterImages(meta, { keys: ['image'], prepare: untouched })
+
+        expect(result.count).toBe(0)
+        expect(result.meta).toBe(meta)
+        expect(untouched).not.toHaveBeenCalled()
+        expect(warn.mock.calls.join('\n')).toMatch(/\/d\.html: meta\.images is already set by the page and is not a mapping/)
+    })
 })

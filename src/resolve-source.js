@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { resolveTheme } from '@nera-static/core/theme'
+import { hasScheme, isInside, stripBasePath } from '@nera-static/plugin-utils/urls'
 
 // URL in the rendered HTML → absolute source file (ROADMAP D5).
 //
@@ -9,9 +10,6 @@ import { resolveTheme } from '@nera-static/core/theme'
 // processes exactly the file a visitor would otherwise have downloaded.
 
 export const RASTER_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.tif', '.tiff']
-
-// `http:`, `https:`, `mailto:`, `data:`, … and protocol-relative `//host/…`.
-const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 
 /**
  * The folders a source image may live in, most specific first.
@@ -34,19 +32,6 @@ export function sourceRoots({ app = {}, cwd = process.cwd() } = {}) {
         roots.push(theme.assetsRoot)
     }
     return roots
-}
-
-/**
- * True when `file` is `root` itself or below it.
- */
-export function isInside(root, file) {
-    const relative = path.relative(root, file)
-    return (
-        relative === '' ||
-        (relative !== '..' &&
-            !relative.startsWith(`..${path.sep}`) &&
-            !path.isAbsolute(relative))
-    )
 }
 
 /**
@@ -85,7 +70,7 @@ export function resolveSource(src, { pageHref = '/index.html', basePath = '', ro
     const url = typeof src === 'string' ? src.trim() : ''
     if (url === '') return { skip: 'empty' }
     if (/^data:/i.test(url)) return { skip: 'data' }
-    if (url.startsWith('//') || SCHEME.test(url)) return { skip: 'external' }
+    if (url.startsWith('//') || hasScheme(url)) return { skip: 'external' }
 
     const { pathname: raw, search, hash } = splitUrl(url)
     if (raw === '') return { skip: 'empty' }
@@ -101,9 +86,7 @@ export function resolveSource(src, { pageHref = '/index.html', basePath = '', ro
     if (decoded.startsWith('/')) {
         // Root-absolute: a base_path prefix is a deploy detail, not part of the
         // asset's location under assets/.
-        logical = basePath && (decoded === basePath || decoded.startsWith(`${basePath}/`))
-            ? decoded.slice(basePath.length) || '/'
-            : decoded
+        logical = stripBasePath(decoded, basePath)
     } else {
         // Page-relative: against the page's own folder, in the logical
         // (un-prefixed) namespace `meta.href` lives in.

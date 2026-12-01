@@ -9,11 +9,11 @@
 // See ROADMAP.md for the decisions (D1–D13) behind each step.
 import fs from 'node:fs'
 import path from 'node:path'
+import { assertCoreVersion } from '@nera-static/plugin-utils/guard'
 import { openCache } from './src/cache.js'
 import { loadConfig } from './src/config.js'
 import { frontmatterImages } from './src/frontmatter.js'
 import { createGenerator } from './src/generate.js'
-import { assertCoreVersion, coreVersion } from './src/guard.js'
 import { parseParams, sizesFor, stripParams } from './src/params.js'
 import { createQueue } from './src/queue.js'
 import { resolveSource, sourceRoots, splitUrl } from './src/resolve-source.js'
@@ -28,18 +28,16 @@ let current = null
  * Throws (once per build, then again for every later image) when core is too
  * old to call `getAssets` (D12). Checked on the first image that will be
  * generated, before anything is encoded, so a site without images still
- * builds on an older core (decided 2026-10-09).
+ * builds on an older core (decided 2026-10-09). An unknown core version
+ * passes. Core is looked up from the site first, then from this file, so a
+ * symlinked plugin still finds the site's core before its own devDependency.
  */
 function coreCheck(cwd) {
     let result
     return () => {
         if (result === undefined) {
-            const version = coreVersion(cwd)
-            if (version === null) {
-                log.warn('could not determine the @nera-static/core version; it must be >= 4.13.0')
-            }
             try {
-                assertCoreVersion(version)
+                assertCoreVersion({ plugin: 'plugin-images', cwd, from: import.meta.url })
                 result = null
             } catch (err) {
                 result = err

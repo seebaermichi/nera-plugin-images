@@ -9,11 +9,15 @@ import { makeImages } from './fixtures/make-images.js'
 // The hooks called directly (no core run), for the paths the end-to-end test
 // cannot reach: the D12 guard against an old core, and per-image failures.
 
+// The shared guard, fed the core version under test instead of looking it up.
 const version = vi.hoisted(() => ({ value: '4.13.0' }))
-vi.mock('../src/guard.js', async (importOriginal) => ({
-    ...(await importOriginal()),
-    coreVersion: () => version.value,
-}))
+vi.mock('@nera-static/plugin-utils/guard', async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+        ...actual,
+        assertCoreVersion: (options) => actual.assertCoreVersion({ ...options, version: version.value }),
+    }
+})
 
 const { getAssets, getMetaData } = await import('../index.js')
 
@@ -60,12 +64,12 @@ describe('D12 core version guard', () => {
         expect(await getAssets()).toEqual([])
     })
 
-    it('warns but builds when the core version cannot be determined', async () => {
+    it('builds silently when the core version cannot be determined', async () => {
         version.value = null
         const result = await getMetaData({ app: app(), pagesData: [pageWith('<img src="/images/alpha.png">')] })
 
         expect(result[0].content).toContain('<picture>')
-        expect(warn.mock.calls.join('\n')).toMatch(/could not determine the @nera-static\/core version/)
+        expect(warn).not.toHaveBeenCalled()
         await getAssets()
     })
 })
