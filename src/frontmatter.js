@@ -1,4 +1,4 @@
-import { warn } from './warn.js'
+import { log } from './log.js'
 
 // Frontmatter images (ROADMAP D9): for each configured key holding an image
 // path, the plugin prepares variants and writes the data a template needs to
@@ -32,7 +32,7 @@ export async function frontmatterImages(meta, { keys, prepare }) {
     if (existing !== undefined && !isPlainObject(existing)) {
         // An author's own `images:` (a gallery list, say) is theirs; merging
         // into it or replacing it would break the page's templates.
-        warn(
+        log.warn(
             `${meta.href || '/index.html'}: meta.images is already set by the page and is not a mapping, frontmatter images not prepared`,
         )
         return { meta, count: 0 }

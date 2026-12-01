@@ -153,6 +153,29 @@ describe('normalizeConfig', () => {
         ])
     })
 
+    it.each(['constructor', 'toString', '__proto__'])(
+        'warns about the inherited key %s as unknown and never stores it',
+        (key) => {
+            const raw = JSON.parse(`{ ${JSON.stringify(key)}: "x" }`)
+            const config = normalizeConfig(raw)
+
+            expect(Object.hasOwn(config, key)).toBe(false)
+            expect(config).toEqual(defaults())
+            expect(warnings()).toEqual([
+                `⚠️ plugin-images: config/images.yaml: ignoring unknown key "${key}"`,
+            ])
+        },
+    )
+
+    it('sends warnings where the caller asks', () => {
+        const messages = []
+
+        normalizeConfig({ sizes: '' }, { warn: (msg) => messages.push(msg) })
+
+        expect(messages).toEqual(['config/images.yaml: invalid sizes "", using "100vw"'])
+        expect(warnings()).toEqual([])
+    })
+
     it('uses the defaults when the file is not a mapping', () => {
         expect(normalizeConfig(['avif'])).toEqual(normalizeConfig({}))
         expect(warnings()).toHaveLength(1)

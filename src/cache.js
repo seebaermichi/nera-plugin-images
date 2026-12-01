@@ -2,8 +2,9 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { slugify } from '@nera-static/plugin-utils'
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { EXTENSIONS } from './transform.js'
-import { warn } from './warn.js'
+import { log } from './log.js'
 
 // The variant cache (ROADMAP D3, D4): `<dir>/files/` holds every generated
 // file, `<dir>/manifest.json` one entry per image. A variant is encoded only
@@ -78,11 +79,11 @@ function readManifest(file) {
     }
     try {
         const parsed = JSON.parse(raw)
-        if (parsed?.version === CACHE_VERSION && parsed.entries && typeof parsed.entries === 'object') {
+        if (parsed?.version === CACHE_VERSION && isPlainObject(parsed.entries)) {
             return parsed.entries
         }
     } catch {
-        warn(`ignoring unreadable cache manifest ${file}`)
+        log.warn(`ignoring unreadable cache manifest ${file}`)
     }
     // Another cache version or a broken file: start empty. Nothing references
     // the old files any more, so the next prune removes them.

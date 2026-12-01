@@ -159,6 +159,15 @@ describe('openCache', () => {
         expect(openCache(dir).keys()).toEqual([])
     })
 
+    it('starts empty on a manifest whose entries are not a mapping', () => {
+        fs.writeFileSync(
+            path.join(dir, 'manifest.json'),
+            JSON.stringify({ version: CACHE_VERSION, entries: [{ files: [] }] }),
+        )
+
+        expect(openCache(dir).keys()).toEqual([])
+    })
+
     it('prunes exactly the entries and files not used by this build', () => {
         const cache = openCache(dir)
         cache.put('used', { files: ['used-1.avif', 'shared.jpg'] })

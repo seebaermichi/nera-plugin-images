@@ -18,7 +18,7 @@ import { parseParams, sizesFor, stripParams } from './src/params.js'
 import { createQueue } from './src/queue.js'
 import { resolveSource, sourceRoots, splitUrl } from './src/resolve-source.js'
 import { pictureData, publicUrl, rewriteHtml } from './src/rewrite-html.js'
-import { warn } from './src/warn.js'
+import { log } from './src/log.js'
 
 // What `getMetaData` leaves for `getAssets` in the same build. Core calls the
 // two hooks in that order, once per build, so one slot is enough.
@@ -36,7 +36,7 @@ function coreCheck(cwd) {
         if (result === undefined) {
             const version = coreVersion(cwd)
             if (version === null) {
-                warn('could not determine the @nera-static/core version; it must be >= 4.13.0')
+                log.warn('could not determine the @nera-static/core version; it must be >= 4.13.0')
             }
             try {
                 assertCoreVersion(version)
@@ -86,12 +86,12 @@ export async function getMetaData({ app = {}, pagesData = [] } = {}) {
 
         if (resolved.skip) {
             if (resolved.skip === 'missing' || resolved.skip === 'outside') {
-                warn(`${href}: ${label}not found, left as is: ${src}`)
+                log.warn(`${href}: ${label}not found, left as is: ${src}`)
             }
             return null
         }
         for (const message of params.warnings) {
-            warn(`${href}: ${message}: ${src}`)
+            log.warn(`${href}: ${message}: ${src}`)
         }
         ensureCore()
         return { file: resolved.file, params }
@@ -118,7 +118,7 @@ export async function getMetaData({ app = {}, pagesData = [] } = {}) {
                     loading: prepared.params.loading,
                 }
             } catch (err) {
-                warn(`${href}: could not process ${src}, left as is (${err.message})`)
+                log.warn(`${href}: could not process ${src}, left as is (${err.message})`)
                 return null
             }
         }
@@ -131,7 +131,7 @@ export async function getMetaData({ app = {}, pagesData = [] } = {}) {
             if (!prepared || prepared.skip) return null
             const { params } = prepared
             if (params.loading) {
-                warn(`${href}: loading has no effect on a frontmatter image, ignored: ${src}`)
+                log.warn(`${href}: loading has no effect on a frontmatter image, ignored: ${src}`)
             }
             try {
                 const image = await generator.generate(prepared.file, {
@@ -147,7 +147,7 @@ export async function getMetaData({ app = {}, pagesData = [] } = {}) {
                 }
                 return entry
             } catch (err) {
-                warn(`${href}: could not process frontmatter ${key} ${src} (${err.message})`)
+                log.warn(`${href}: could not process frontmatter ${key} ${src} (${err.message})`)
                 return null
             }
         }
@@ -225,7 +225,7 @@ export async function getAssets() {
         } catch (err) {
             // The variants on disk are complete (atomic writes); a stale
             // manifest only costs a re-check next build. Not worth failing.
-            warn(`could not update the image cache (${err.message})`)
+            log.warn(`could not update the image cache (${err.message})`)
         }
     }
 

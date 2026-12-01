@@ -1,13 +1,18 @@
 import os from 'node:os'
-import path from 'node:path'
-import { getConfig } from '@nera-static/plugin-utils'
-import { warn } from './warn.js'
+import { createConfigReader, loadPluginConfig } from '@nera-static/plugin-utils/config'
+import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
+import { log } from './log.js'
 
-// `config/images.yaml` is optional and every key has a default (ROADMAP
-// "Configuration"). `getConfig` returns `{}` for a missing file, so each key
-// gets its own JS fallback here. A key with a bad value warns and falls back to
-// its default rather than failing the build: a typo in an image config must not
-// take the site down.
+// `config/images.yaml` is optional and every key has a default. The readers of
+// @nera-static/plugin-utils/config merge the file over defaults() key by key; a
+// key with a bad value warns and keeps its default rather than failing the
+// build: a typo in an image config must not take the site down.
+
+/** The config file's name in the site's config folder, without `.yaml`. */
+export const CONFIG_NAME = 'images'
+
+/** The config file as the site owner knows it, the prefix of every config warning. */
+export const CONFIG_FILE = `config/${CONFIG_NAME}.yaml`
 
 export const MODERN_FORMATS = ['avif', 'webp']
 export const QUALITY_FORMATS = ['avif', 'webp', 'jpeg', 'png']
@@ -18,6 +23,7 @@ export function defaultConcurrency() {
     return Math.max(1, os.availableParallelism() - 1)
 }
 
+/** The full default config, a fresh copy on every call. */
 export function defaults() {
     return {
         formats: ['avif', 'webp'],
@@ -32,34 +38,24 @@ export function defaults() {
         output_path: '/_img',
         cache_dir: '.nera-cache/images',
         prune: true,
+        // Depends on the machine, which is why the shipped config/images.yaml
+        // lists it commented out.
         concurrency: defaultConcurrency(),
     }
 }
-
-const isPlainObject = (value) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value)
 
 const isPositiveInt = (value) => Number.isInteger(value) && value > 0
 
 const isQuality = (value) => Number.isInteger(value) && value >= 1 && value <= 100
 
-const show = (value) => JSON.stringify(value)
-
-function bad(key, value, fallback) {
-    warn(
-        `config/images.yaml: invalid ${key} ${show(value)}, using ${show(fallback)}`,
-    )
-    return fallback
-}
-
-function readFormats(value, fallback) {
-    if (!Array.isArray(value)) return bad('formats', value, fallback)
+function readFormats(value, current, reader) {
+    if (!Array.isArray(value)) return reader.bad('formats', value, current)
 
     const formats = []
     for (const format of value) {
         if (!MODERN_FORMATS.includes(format)) {
-            warn(
-                `config/images.yaml: ignoring unknown format ${show(format)} (supported: ${MODERN_FORMATS.join(', ')})`,
+            reader.warn(
+                `ignoring unknown format ${reader.show(format)} (supported: ${MODERN_FORMATS.join(', ')})`,
             )
         } else if (!formats.includes(format)) {
             formats.push(format)
@@ -69,30 +65,28 @@ function readFormats(value, fallback) {
     return formats
 }
 
-function readWidths(value, fallback) {
+function readWidths(value, current, reader) {
     if (!Array.isArray(value) || value.length === 0) {
-        return bad('widths', value, fallback)
+        return reader.bad('widths', value, current)
     }
     const widths = value.filter(isPositiveInt)
-    if (widths.length === 0) return bad('widths', value, fallback)
+    if (widths.length === 0) return reader.bad('widths', value, current)
     if (widths.length !== value.length) {
-        warn(
-            `config/images.yaml: ignoring widths that are not positive integers in ${show(value)}`,
-        )
+        reader.warn(`ignoring widths that are not positive integers in ${reader.show(value)}`)
     }
 
     return [...new Set(widths)].sort((a, b) => a - b)
 }
 
-function readQuality(value, fallback) {
-    if (!isPlainObject(value)) return bad('quality', value, fallback)
+function readQuality(value, current, reader) {
+    if (!isPlainObject(value)) return reader.bad('quality', value, current)
 
-    const quality = { ...fallback }
+    const quality = { ...current }
     for (const [format, q] of Object.entries(value)) {
         if (!QUALITY_FORMATS.includes(format)) {
-            warn(`config/images.yaml: ignoring quality for unknown format ${show(format)}`)
+            reader.warn(`ignoring quality for unknown format ${reader.show(format)}`)
         } else if (!isQuality(q)) {
-            quality[format] = bad(`quality.${format}`, q, fallback[format])
+            quality[format] = reader.bad(`quality.${format}`, q, current[format])
         } else {
             quality[format] = q
         }
@@ -100,109 +94,89 @@ function readQuality(value, fallback) {
     return quality
 }
 
-function readOg(value, fallback) {
+function readOg(value, current, reader) {
     if (value === false) return false
-    if (!isPlainObject(value)) return bad('og', value, fallback)
+    if (!isPlainObject(value)) return reader.bad('og', value, current)
 
-    const og = { ...fallback }
+    const og = { ...current }
     for (const key of ['width', 'height']) {
         if (value[key] === undefined) continue
         og[key] = isPositiveInt(value[key])
             ? value[key]
-            : bad(`og.${key}`, value[key], fallback[key])
+            : reader.bad(`og.${key}`, value[key], current[key])
     }
     if (value.fit !== undefined) {
         og.fit = FITS.includes(value.fit)
             ? value.fit
-            : bad('og.fit', value.fit, fallback.fit)
+            : reader.bad('og.fit', value.fit, current.fit)
     }
     return og
 }
 
 // `/_img`, `_img/`, `/a/b/` → `/_img`, `/a/b`. A root-absolute URL path
 // without a trailing slash, so `${output_path}/${file}` is always right.
-function readOutputPath(value, fallback) {
-    if (typeof value !== 'string') return bad('output_path', value, fallback)
+function readOutputPath(value, current, reader) {
+    if (typeof value !== 'string') return reader.bad('output_path', value, current)
 
     const segments = value.split('/').filter(Boolean)
     if (segments.length === 0 || segments.some((s) => s === '.' || s === '..')) {
-        return bad('output_path', value, fallback)
+        return reader.bad('output_path', value, current)
     }
     return `/${segments.join('/')}`
 }
 
-function readCacheDir(value, fallback) {
-    if (typeof value !== 'string' || value.trim() === '') {
-        return bad('cache_dir', value, fallback)
-    }
-    return value.trim()
-}
+// A trimmed non-blank string, else the default with a warning.
+const readText = (key) => (value, current, reader) =>
+    isText(value) ? value.trim() : reader.bad(key, value, current)
 
-const readers = {
+const readBoolean = (key) => (value, current, reader) =>
+    typeof value === 'boolean' ? value : reader.bad(key, value, current)
+
+const READERS = {
     formats: readFormats,
     widths: readWidths,
     quality: readQuality,
     og: readOg,
     output_path: readOutputPath,
-    cache_dir: readCacheDir,
-    sizes: (value, fallback) =>
-        typeof value === 'string' && value.trim() !== ''
-            ? value.trim()
-            : bad('sizes', value, fallback),
-    eager_first: (value, fallback) =>
-        typeof value === 'boolean' ? value : bad('eager_first', value, fallback),
-    prune: (value, fallback) =>
-        typeof value === 'boolean' ? value : bad('prune', value, fallback),
-    figure: (value, fallback) =>
-        value === 'title' || value === false ? value : bad('figure', value, fallback),
-    frontmatter_keys: (value, fallback) =>
+    cache_dir: readText('cache_dir'),
+    sizes: readText('sizes'),
+    eager_first: readBoolean('eager_first'),
+    prune: readBoolean('prune'),
+    figure: (value, current, reader) =>
+        value === 'title' || value === false ? value : reader.bad('figure', value, current),
+    frontmatter_keys: (value, current, reader) =>
         Array.isArray(value) && value.every((k) => typeof k === 'string' && k !== '')
             ? [...new Set(value)]
-            : bad('frontmatter_keys', value, fallback),
-    placeholder: (value, fallback) =>
-        PLACEHOLDERS.includes(value) ? value : bad('placeholder', value, fallback),
-    concurrency: (value, fallback) =>
-        isPositiveInt(value) ? value : bad('concurrency', value, fallback),
+            : reader.bad('frontmatter_keys', value, current),
+    placeholder: (value, current, reader) =>
+        PLACEHOLDERS.includes(value) ? value : reader.bad('placeholder', value, current),
+    concurrency: (value, current, reader) =>
+        isPositiveInt(value) ? value : reader.bad('concurrency', value, current),
 }
 
 /**
  * Merge a raw config object over the defaults, key by key, with validation.
  * Pure apart from warnings; `normalizeConfig({})` is the full default config.
  *
- * @param {object} raw parsed `config/images.yaml` (anything `getConfig` returns)
- * @returns {object} complete, validated config
+ * @param {unknown} raw parsed `config/images.yaml` (`{}` when it is missing)
+ * @param {{ warn?: (message: string) => void }} [options] where warnings go
+ *     (default the plugin's logger)
+ * @returns {ReturnType<typeof defaults>} complete, validated config
  */
-export function normalizeConfig(raw) {
-    const config = defaults()
-    if (raw === null || raw === undefined) return config
-    if (!isPlainObject(raw)) {
-        warn('config/images.yaml: expected a mapping at the top level, using defaults')
-        return config
-    }
-
-    for (const [key, value] of Object.entries(raw)) {
-        const read = readers[key]
-        if (!read) {
-            warn(`config/images.yaml: ignoring unknown key ${show(key)}`)
-            continue
-        }
-        // A key present but empty (`widths:` with nothing after it) reads as
-        // null; treat it like an absent key rather than an invalid one.
-        if (value === null) continue
-        config[key] = read(value, config[key])
-    }
-    return config
+export function normalizeConfig(raw, { warn = log.warn } = {}) {
+    // A reader per call: the `concurrency` default depends on the machine.
+    return createConfigReader({ file: CONFIG_FILE, defaults: defaults(), readers: READERS, warn })
+        .normalize(raw)
 }
 
 /**
  * Read and normalize the site's `config/images.yaml`. Called inside the hook,
  * not at module scope, so each build (and each test) sees the current file.
  *
- * @param {{ cwd?: string, app?: object }} [options] `app.folders.config` is
- *     honoured when set, like the rest of the pipeline
- * @returns {object} complete, validated config
+ * @param {{ cwd?: string, app?: object, warn?: (message: string) => void }} [options]
+ *     `app.folders.config` is honoured when set, like the rest of the pipeline
+ * @returns {ReturnType<typeof defaults>} complete, validated config
  */
-export function loadConfig({ cwd = process.cwd(), app } = {}) {
-    const folder = app?.folders?.config || 'config'
-    return normalizeConfig(getConfig(path.resolve(cwd, folder, 'images.yaml')))
+export function loadConfig({ cwd = process.cwd(), app, warn } = {}) {
+    return normalizeConfig(loadPluginConfig(CONFIG_NAME, { cwd, app }), { warn })
 }

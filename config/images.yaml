@@ -1,0 +1,49 @@
+# @nera-static/plugin-images — every key is optional.
+# Copy this file to your site's config/ folder and edit it there.
+
+# Which modern formats get a <source>, in order of preference (avif, webp).
+# [] writes a plain <img> with srcset and no <source>.
+formats: [avif, webp]
+
+# Candidate widths for srcset, in pixels. An image is never upscaled.
+widths: [480, 800, 1200, 1600]
+
+# The default sizes attribute.
+sizes: 100vw
+
+# Encoder quality per format, 1 to 100.
+quality:
+    avif: 50
+    webp: 75
+    jpeg: 78
+    png: 80
+
+# The first image on each page loads eagerly with fetchpriority="high".
+eager_first: true
+
+# "title" turns ![alt](src "Caption") into a <figure>; false turns that off.
+figure: title
+
+# Frontmatter keys holding an image path, written to meta.images.<key>.
+frontmatter_keys: [image]
+
+# The og:image preset for frontmatter images (fit: cover, contain or inside);
+# false turns it off.
+og:
+    width: 1200
+    height: 630
+    fit: cover
+
+# Placeholder while an image loads: none, color or blur.
+placeholder: none
+
+# The public URL path the generated files are served from.
+output_path: /_img
+
+# The cache folder, relative to the site root, and whether variants no page
+# uses any more are removed from it.
+cache_dir: .nera-cache/images
+prune: true
+
+# Parallel encodes; the default is the number of CPUs minus one.
+# concurrency: 4
