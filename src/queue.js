@@ -1,4 +1,4 @@
-// Bounded-concurrency task queue with keyed de-duplication (ROADMAP D13).
+// Bounded-concurrency task queue with keyed de-duplication.
 // No dependency: it is a counter, a waiting list and a promise map.
 //
 // The same image used on several pages produces the same variant keys, so a

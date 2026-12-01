@@ -3,7 +3,7 @@ import path from 'node:path'
 import { resolveTheme } from '@nera-static/core/theme'
 import { hasScheme, isInside, stripBasePath } from '@nera-static/plugin-utils/urls'
 
-// URL in the rendered HTML → absolute source file (ROADMAP D5).
+// URL in the rendered HTML → absolute source file.
 //
 // Lookup order is the site's assets folder, then the theme's: the same order
 // in which the site's files override the theme's in `public/`, so the plugin

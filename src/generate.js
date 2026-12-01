@@ -18,7 +18,7 @@ export function createGenerator({ cache, queue, encode = encodeVariant, placehol
     let encoded = 0
     let placeholders = 0
 
-    // A placeholder (D10) from the manifest when the entry already has one for
+    // A placeholder from the manifest when the entry already has one for
     // this mode (or knows the image is transparent), otherwise computed once
     // per build and image (queue key) and stored with the entry.
     const placeholderFor = (key, bytes, largest, mode) => {
@@ -35,7 +35,7 @@ export function createGenerator({ cache, queue, encode = encodeVariant, placehol
     /**
      * Make sure every variant of `file` under `options` exists in the cache.
      *
-     * The source is re-hashed on every call (D4: cheap next to encoding), and
+     * The source is re-hashed on every call (cheap next to encoding), and
      * only variants whose file is missing are encoded. Variants shared with
      * another page or image are encoded once (queue keyed by file name).
      *
@@ -47,7 +47,7 @@ export function createGenerator({ cache, queue, encode = encodeVariant, placehol
      * @param {object} options planVariants options
      * @param {{ placeholder?: 'none'|'color'|'blur' }} [extra]
      * @returns {Promise<{ key, width, height, files, source, variants, color?, blur?, transparent? }>}
-     *     `width`/`height` are the largest variant's (D6); every variant
+     *     `width`/`height` are the largest variant's; every variant
      *     carries its cache `file` name
      */
     async function generate(file, options, { placeholder: mode = 'none' } = {}) {

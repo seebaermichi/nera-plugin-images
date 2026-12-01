@@ -3,9 +3,9 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 // What to produce for one source image (planVariants, pure) and how to produce
-// one variant (encodeVariant, sharp). ROADMAP D6 (output), D7 (parameters).
+// one variant (encodeVariant, sharp).
 
-// The `<img>` fallback stays in the source's own family (D6); formats a
+// The `<img>` fallback stays in the source's own family; formats a
 // browser cannot show in `<img>` fall back to JPEG. sharp reports AVIF (and
 // HEIC) sources as `heif`.
 const FALLBACK_FORMAT = {
@@ -114,7 +114,7 @@ function sizer(source, geo) {
 /**
  * Plan every variant of one image. Pure: no I/O, the main unit-test target.
  *
- * Widths (D6, D7): the config widths, or with `w` those below `w` plus `w` and
+ * Widths: the config widths, or with `w` those below `w` plus `w` and
  * `2w` (retina). Never upscaled: config widths above the source are dropped
  * and the source width is used when none is left; `w`/`2w` are capped at it.
  *
@@ -124,10 +124,10 @@ function sizer(source, geo) {
  * `entropy` for sharp's strategies). `contain` pads to the aspect, `inside`
  * scales to fit within it. `w` + `h` take precedence over `ratio`.
  *
- * Formats: one set per modern format, then the fallback (D6). A modern format
+ * Formats: one set per modern format, then the fallback. A modern format
  * equal to the fallback is produced once, as the fallback. `fallback` forces
- * the fallback format instead of deriving it from the source (the og preset,
- * D9, is always JPEG).
+ * the fallback format instead of deriving it from the source (the og preset
+ * is always JPEG).
  *
  * @param {{ width: number, height: number, format: string }} source oriented
  * @param {object} options `{ widths, formats, quality, w?, h?, ratio?, fit?, focus?, q?, fallback? }`
@@ -215,7 +215,7 @@ function encoder(image, { format, quality }) {
  *
  * Applies EXIF orientation, crops, resizes, converts to sRGB and encodes.
  * Metadata is stripped: that is sharp's default, and `.withMetadata()` is never
- * called (D6). The file is written to a temporary name and renamed into place,
+ * called. The file is written to a temporary name and renamed into place,
  * so an interrupted build never leaves a truncated file the cache would later
  * take for a finished one.
  *
@@ -250,7 +250,7 @@ const scaled = (variant, width) => {
 const hex = (value) => Math.round(value).toString(16).padStart(2, '0')
 
 /**
- * The placeholder of one image (D10), computed from its largest variant's
+ * The placeholder of one image, computed from its largest variant's
  * geometry so it shows the same crop the visitor will see.
  *
  * - `color`: the dominant colour as `#rrggbb`;

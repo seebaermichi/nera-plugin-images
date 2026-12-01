@@ -6,7 +6,7 @@ import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { EXTENSIONS } from './transform.js'
 import { log } from './log.js'
 
-// The variant cache (ROADMAP D3, D4): `<dir>/files/` holds every generated
+// The variant cache: `<dir>/files/` holds every generated
 // file, `<dir>/manifest.json` one entry per image. A variant is encoded only
 // when its file is missing, and pruning removes what a build did not use.
 
@@ -51,7 +51,7 @@ export function imageKey(digest, options) {
 }
 
 /**
- * D3 `hash8` of one variant: source bytes + transform parameters + cache
+ * The `hash8` of one variant: source bytes + transform parameters + cache
  * version. Width is left out on purpose, it is part of the file name, so all
  * widths of one format share a hash and the files sort together.
  */
@@ -61,7 +61,7 @@ export function variantHash(digest, { format, quality, fit, crop, aspect }) {
 }
 
 /**
- * `<basename>-<hash8>-<width>.<ext>` (D3). The basename is slugified so a
+ * `<basename>-<hash8>-<width>.<ext>`. The basename is slugified so a
  * photo named `Straße am Meer.JPG` yields a URL that needs no escaping;
  * a name with nothing usable left becomes `image`.
  */
@@ -134,7 +134,7 @@ export function openCache(dir) {
 
         /**
          * Drop every manifest entry not in `usedKeys`, then every file in
-         * `files/` that no remaining entry lists (D4). Builds are always full,
+         * `files/` that no remaining entry lists. Builds are always full,
          * so "unused this build" means "unused". Returns what was removed.
          *
          * @param {Iterable<string>} usedKeys

@@ -1,8 +1,8 @@
 import { FITS, MODERN_FORMATS } from './config.js'
 import { STRATEGIES } from './transform.js'
 
-// Per-image options as Glide-style query parameters on the image URL
-// (ROADMAP D7): `![alt](/images/a.jpg?w=800&ratio=16:9)`. Query strings
+// Per-image options as Glide-style query parameters on the image URL:
+// `![alt](/images/a.jpg?w=800&ratio=16:9)`. Query strings
 // survive Markdown rendering untouched, so the plugin reads them from the
 // rendered `src`. Parsing is pure: problems come back as `warnings` for the
 // caller to print with the page and the URL, and a bad value falls back to the
@@ -70,7 +70,7 @@ function readFormats(value, warnings) {
 }
 
 /**
- * Parse an image URL's query string (D7).
+ * Parse an image URL's query string.
  *
  * @param {string} search the query, with or without the leading `?`
  * @returns {{
@@ -130,7 +130,7 @@ export function parseParams(search = '') {
 
 /**
  * The `sizes` attribute for one image: an explicit `?sizes`, else one derived
- * from `?w` (D7), else the config default.
+ * from `?w`, else the config default.
  *
  * @param {ReturnType<typeof parseParams>} params
  * @param {string} fallback the config's `sizes`
@@ -142,7 +142,7 @@ export function sizesFor(params, fallback) {
 }
 
 /**
- * `src` without the recognized parameters (D7), for an image the plugin
+ * `src` without the recognized parameters, for an image the plugin
  * leaves in place (`?skip`). Unknown parameters (a cache buster, say) and the
  * hash stay exactly as written; an emptied query loses its `?`.
  *

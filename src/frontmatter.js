@@ -1,7 +1,7 @@
 import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { log } from './log.js'
 
-// Frontmatter images (ROADMAP D9): for each configured key holding an image
+// Frontmatter images: for each configured key holding an image
 // path, the plugin prepares variants and writes the data a template needs to
 // `meta.images.<key>`. The original `meta.<key>` string is never modified:
 // canonical-links, social plugins and existing templates keep reading it.

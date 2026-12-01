@@ -45,10 +45,12 @@ const folders = (root) => ({
 
 let prevCwd
 let log
+let info
 let warn
 
 async function build(root) {
     log.mockClear()
+    info.mockClear()
     warn.mockClear()
     process.chdir(root)
     try {
@@ -74,11 +76,13 @@ beforeAll(() => {
 
 beforeEach(() => {
     log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    info = vi.spyOn(console, 'info').mockImplementation(() => {})
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 })
 
 afterEach(() => {
     log.mockRestore()
+    info.mockRestore()
     warn.mockRestore()
 })
 
@@ -112,6 +116,7 @@ describe('a site with images', () => {
         write(path.join(root, 'pages', 'plain.md'), page('No images here.'))
 
         log = vi.spyOn(console, 'log').mockImplementation(() => {})
+        info = vi.spyOn(console, 'info').mockImplementation(() => {})
         warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
         await build(root)
         coldWarnings = logged(warn)
@@ -200,7 +205,7 @@ describe('a site with images', () => {
         await build(root)
 
         expect(mtimes(filesDir)).toEqual(before)
-        expect(logged(log)).toMatch(/plugin-images: 3 image\(s\), 0 variant\(s\) encoded/)
+        expect(logged(info)).toMatch(/plugin-images: 3 image\(s\), 0 variant\(s\) encoded/)
         expect(fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf-8')).toBe(pageBefore)
     }, 60_000)
 
@@ -215,7 +220,7 @@ describe('a site with images', () => {
             ]
             expect(urls.length).toBeGreaterThan(0)
             for (const url of urls) expect(url).toMatch(/^\/sub\/_img\//)
-            expect(logged(log)).toMatch(/0 variant\(s\) encoded/)
+            expect(logged(info)).toMatch(/0 variant\(s\) encoded/)
         } finally {
             write(path.join(root, 'config', 'app.yaml'), 'name: Demo\nlang: en\n')
         }
@@ -347,7 +352,7 @@ describe('placeholders end to end (D10)', () => {
             )
             const entries = Object.values(manifest.entries)
 
-            expect(logged(log)).toMatch(/2 image\(s\), \d+ variant\(s\) encoded, 2 placeholder\(s\) computed/)
+            expect(logged(info)).toMatch(/2 image\(s\), \d+ variant\(s\) encoded, 2 placeholder\(s\) computed/)
             expect(style).toMatch(
                 /^background-image:url\(data:image\/webp;base64,[A-Za-z0-9+/]+=*\);background-size:cover$/,
             )
@@ -357,7 +362,7 @@ describe('placeholders end to end (D10)', () => {
 
             const before = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf-8')
             await build(root)
-            expect(logged(log)).toMatch(/0 variant\(s\) encoded, 0 placeholder\(s\) computed/)
+            expect(logged(info)).toMatch(/0 variant\(s\) encoded, 0 placeholder\(s\) computed/)
             expect(fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf-8')).toBe(before)
         } finally {
             fs.rmSync(root, { recursive: true, force: true })

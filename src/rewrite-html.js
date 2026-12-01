@@ -1,14 +1,14 @@
 import { load } from 'cheerio'
 import { MIME_TYPES } from './transform.js'
 
-// The content pass (ROADMAP D5, D6): every `<img>` in a page's rendered HTML
+// The content pass: every `<img>` in a page's rendered HTML
 // that the plugin may process is handed to a callback, and the image it
 // describes replaces the `<img>` as `<picture>` markup. Which file a URL means
 // and how its variants are produced is the callback's business; this module
 // only decides which elements to touch and what the output looks like.
 
 // Attributes the plugin computes itself. An author's own value for these is
-// replaced (width/height always reflect the emitted variant, D6).
+// replaced (width/height always reflect the emitted variant).
 const OWNED = new Set(['src', 'srcset', 'sizes', 'width', 'height'])
 
 // Loading hints. An author's explicit value wins (decided 2026-10-09); the
@@ -36,7 +36,7 @@ function srcsetOf(variants, outputPath) {
 /**
  * Group planned variants by format, keeping `planVariants`' order: modern
  * formats first in `formats` order, the `<img>` fallback last, each ascending
- * by width (D13). A WebP source with `formats: [avif, webp]` therefore yields
+ * by width. A WebP source with `formats: [avif, webp]` therefore yields
  * one modern group, not two: its WebP set *is* the fallback.
  */
 function groupByFormat(variants) {
@@ -52,7 +52,7 @@ function groupByFormat(variants) {
 }
 
 /**
- * The inline style of a placeholder (D10), or `''` without one:
+ * The inline style of a placeholder, or `''` without one:
  * `background-color` for `color`, the data URI as a covering
  * `background-image` for `blur`.
  *
@@ -65,9 +65,9 @@ export function placeholderStyle({ color, blur }) {
 }
 
 /**
- * The attributes of the new `<img>`, in a fixed order (D13): the computed
- * ones first, then the author's own in their original order, then the
- * loading hints.
+ * The attributes of the new `<img>`, in a fixed order (the same input always
+ * gives the same bytes): the computed ones first, then the author's own in
+ * their original order, then the loading hints.
  *
  * A placeholder adds `style` right after `height`; an author's own `style` is
  * appended to it there, so the author's declarations still win.
@@ -111,8 +111,8 @@ export function imgAttributes(original, image, eager) {
  * The data behind one image's markup: the fallback `<img>` (`src`, `srcset`,
  * `sizes`, `width`, `height`, `type`) and one `{ type, srcset }` per modern
  * format, in `formats` order. The content pass builds its `<picture>` from it,
- * and the frontmatter pass hands it to templates as `meta.images.<key>` (D9),
- * so both always describe the same files the same way. A placeholder (D10)
+ * and the frontmatter pass hands it to templates as `meta.images.<key>`,
+ * so both always describe the same files the same way. A placeholder
  * comes along as `color` or `blur` when the image has one.
  *
  * @param {{ variants: object[], width: number, height: number }} image
@@ -142,7 +142,7 @@ export function pictureData(image, { outputPath, sizes }) {
 }
 
 /**
- * Build the replacement for one `<img>` (D6).
+ * Build the replacement for one `<img>`.
  *
  * With at least one modern format, a `<picture>` with one `<source>` per
  * modern format and the fallback `<img>`; with none (`formats: []`), the
@@ -169,7 +169,7 @@ export function buildPicture($, original, image, { outputPath, sizes, eager }) {
 const CAPTION_ATTR = 'title'
 
 /**
- * The `<p>` an image may turn into a `<figure>` (D8): its parent paragraph,
+ * The `<p>` an image may turn into a `<figure>`: its parent paragraph,
  * when the image is that paragraph's only content (whitespace aside) and the
  * paragraph carries no attributes of its own. markdown-it wraps a lone
  * image in a bare `<p>`, and `<figure>` inside `<p>` is invalid HTML, so the
@@ -190,26 +190,26 @@ function figureSlot(node) {
 /**
  * Rewrite every processable `<img>` in `html`.
  *
- * Left untouched (D5): an `<img>` inside `<picture>`, one with a `srcset`
+ * Left untouched: an `<img>` inside `<picture>`, one with a `srcset`
  * already set, and one carrying `data-nera-skip` (the attribute itself is
  * removed). Everything else is offered to `handle(src)`, which answers with
  *
  * - `null`: leave the `<img>` as it is (external, SVG, missing file, encode
  *   error: the callback decides and warns);
- * - `{ src }`: leave it in place, but with this `src` (`?skip`, D7, whose
+ * - `{ src }`: leave it in place, but with this `src` (`?skip`, whose
  *   parameters are stripped);
  * - `{ image, sizes?, loading? }`: the generated image, with this image's
  *   `sizes` (default: `options.sizes`) and an explicit `loading` (`?loading`,
  *   which overrides the author's attribute and the eager-first choice).
  *
  * The first image actually rewritten on the page is the eager one when
- * `eagerFirst` is set (D6, decided 2026-10-09: an untouched SVG or external
+ * `eagerFirst` is set (decided 2026-10-09: an untouched SVG or external
  * image before it does not count).
  *
  * With `figure: 'title'`, a rewritten image with a non-empty `title` that is
  * alone in its paragraph becomes `figure.nera-image` with the title as
- * `figcaption.nera-image__caption`, and the `title` attribute is dropped
- * (D8). Otherwise the title stays on the `<img>`.
+ * `figcaption.nera-image__caption`, and the `title` attribute is dropped.
+ * Otherwise the title stays on the `<img>`.
  *
  * Images are generated concurrently; the markup is assembled afterwards in
  * document order, so the result does not depend on encode timing.

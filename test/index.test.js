@@ -1,9 +1,9 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
+import { useSiteCwd } from '@nera-static/test-utils'
 import { load } from 'cheerio'
 import sharp from 'sharp'
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { makeImages } from './fixtures/make-images.js'
 
 // The hooks called directly (no core run), for the paths the end-to-end test
@@ -22,26 +22,19 @@ vi.mock('@nera-static/plugin-utils/guard', async (importOriginal) => {
 const { getAssets, getMetaData } = await import('../index.js')
 
 let root
-let prevCwd
 let warn
 
 const app = () => ({ basePath: '', folders: { assets: './assets', config: './config' } })
 const pageWith = (content, href = '/index.html') => ({ content, meta: { href } })
 
+// A fresh site per test: `process.cwd()` points at it until the test ends
+// (`restoreMocks`), and the temp dir is removed when the file is done.
 beforeEach(async () => {
-    prevCwd = process.cwd()
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'nera-images-hooks-'))
+    root = useSiteCwd()
     await makeImages(path.join(root, 'assets', 'images'))
-    process.chdir(root)
     version.value = '4.13.0'
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.spyOn(console, 'log').mockImplementation(() => {})
-})
-
-afterEach(() => {
-    vi.restoreAllMocks()
-    process.chdir(prevCwd)
-    fs.rmSync(root, { recursive: true, force: true })
+    vi.spyOn(console, 'info').mockImplementation(() => {})
 })
 
 describe('D12 core version guard', () => {
@@ -53,6 +46,15 @@ describe('D12 core version guard', () => {
             /@nera-static\/core 4\.12\.0 is too old.*>= 4\.13\.0/,
         )
         expect(fs.existsSync(path.join(root, '.nera-cache'))).toBe(false)
+    })
+
+    it('leaves getAssets nothing from an earlier build when getMetaData throws', async () => {
+        await getMetaData({ app: app(), pagesData: [pageWith('<img src="/images/alpha.png">')] })
+        version.value = '4.12.0'
+
+        await expect(getMetaData({ app: app(), pagesData: [pageWith('<img src="/images/alpha.png">')] }))
+            .rejects.toThrow(/too old/)
+        expect(await getAssets()).toEqual([])
     })
 
     it('lets a site without processable images build on an older core', async () => {
@@ -95,7 +97,7 @@ describe('getMetaData / getAssets', () => {
 
         expect(page.content).toMatch(/src="\/media\/img\/alpha-[0-9a-f]{8}-300\.png"/)
         expect(assets).toEqual([
-            { from: path.join(fs.realpathSync(root), '.nera-cache', 'images', 'files'), to: 'media/img' },
+            { from: path.join(root, '.nera-cache', 'images', 'files'), to: 'media/img' },
         ])
         // getAssets consumes the build: a second call has nothing to hand over.
         expect(await getAssets()).toEqual([])
@@ -285,11 +287,13 @@ describe('frontmatter images (D9)', () => {
     })
 
     it('counts frontmatter images in the build line and leaves the content pass alone', async () => {
-        const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+        const info = vi.spyOn(console, 'info').mockImplementation(() => {})
         const { result } = await run({ image: '/images/alpha.png' }, '<img src="/images/alpha.png" alt="a">')
 
         expect(result.content).toContain('loading="eager"')
-        expect(log.mock.calls.join('\n')).toMatch(/plugin-images: 2 image\(s\)/)
+        expect(info.mock.calls).toEqual([
+            [expect.stringMatching(/^ℹ️ plugin-images: 2 image\(s\), \d+ variant\(s\) encoded$/)],
+        ])
     })
 
     it('runs the D12 guard for frontmatter images too', async () => {
