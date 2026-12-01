@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+-   The package ships `config/images.yaml` with every key and its default (`concurrency` commented out, since its default depends on the machine), as documentation to copy from.
+
+### Changed
+
+-   Requires Node.js 22.12.0 or later (was 20.18.1), the real floor of `@nera-static/core` and of the toolchain.
+-   The generic helpers come from `@nera-static/plugin-utils` 1.10.0 (config reader, logger, core guard, `isPlainObject`, URL helpers) instead of local copies, so config warnings read like every other Nera plugin's.
+-   The core guard is the shared one: a core whose version cannot be determined no longer prints a warning and the build goes on, a prerelease of 4.13.0 (`4.13.0-beta`) now counts as older than 4.13.0 and is refused, and the error reads `plugin-images: @nera-static/core <version> is too old; it needs >= 4.13.0 (the getAssets hook). Update with …`.
+-   The build summary goes through the shared logger: `ℹ️ plugin-images: 2 image(s), 6 variant(s) encoded` instead of `🖼️  plugin-images: …`.
+-   README follows the outline of every Nera plugin, with new sections Usage, Template Publishing, Styling (the `<picture>`/`<figure>` markup), Generated Output and Warnings.
+
+### Fixed
+
+-   A key named like an `Object.prototype` member (`constructor:`, `toString:`) in `config/images.yaml` is reported as unknown and ignored; before, it passed without a warning and landed in the config.
+-   A page whose own frontmatter sets `images:` to a date (`images: 2026-10-01`, which YAML reads as a `Date`) is no longer treated as a mapping that `meta.images` merges into: like any other non-mapping `images:`, it is left alone with a warning.
+-   An image cache `manifest.json` whose `entries` is a list is treated as broken and the cache starts empty, instead of being read as valid.
+
 ## [1.0.3] - 2026-11-18
 
 ### Changed
