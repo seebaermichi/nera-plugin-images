@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { load } from 'cheerio'
+import { $ as load } from '@nera-static/test-utils'
 import { imgAttributes, pictureData, placeholderStyle, rewriteHtml } from '../src/rewrite-html.js'
 
 // A generated image as `generate` returns it, without sharp: avif + webp +
@@ -38,7 +38,7 @@ describe('rewriteHtml markup (D6 contract)', () => {
 
     it('makes the first rewritten image of the page eager, the rest lazy', async () => {
         const { html } = await rewrite('<img src="/a.jpg"><img src="/b.jpg"><img src="/c.jpg">')
-        const imgs = load(html, null, false)('img')
+        const imgs = load(html)('img')
 
         expect(imgs.eq(0).attr()).toMatchObject({ loading: 'eager', fetchpriority: 'high' })
         expect(imgs.eq(0).attr('decoding')).toBeUndefined()
@@ -51,7 +51,7 @@ describe('rewriteHtml markup (D6 contract)', () => {
     it('does not count an untouched image as the first one', async () => {
         const handle = async (src) => (src.endsWith('.svg') ? null : hit())
         const { html } = await rewrite('<img src="/logo.svg"><img src="/a.jpg">', handle)
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('img[src="/logo.svg"]').attr('loading')).toBeUndefined()
         expect($('picture img').attr('loading')).toBe('eager')
@@ -61,7 +61,7 @@ describe('rewriteHtml markup (D6 contract)', () => {
         const { html } = await rewrite('<img src="/a.jpg"><img src="/b.jpg">', undefined, {
             eagerFirst: false,
         })
-        const loading = load(html, null, false)('img').map((_, el) => el.attribs.loading).get()
+        const loading = load(html)('img').map((_, el) => el.attribs.loading).get()
         expect(loading).toEqual(['lazy', 'lazy'])
     })
 
@@ -69,7 +69,7 @@ describe('rewriteHtml markup (D6 contract)', () => {
         const { html } = await rewrite('<img src="/a.jpg" alt="x">', async () =>
             hit('a', { formats: ['jpeg'] }),
         )
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('picture')).toHaveLength(0)
         expect($('img').attr('srcset')).toBe(
@@ -81,7 +81,7 @@ describe('rewriteHtml markup (D6 contract)', () => {
         const { html } = await rewrite('<img src="/a.webp">', async () =>
             hit('a', { formats: ['avif', 'webp'] }),
         )
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('source').map((_, el) => el.attribs.type).get()).toEqual(['image/avif'])
         expect($('img').attr('src')).toBe('/_img/a-0123abcd-1200.webp')
@@ -92,7 +92,7 @@ describe('rewriteHtml markup (D6 contract)', () => {
             outputPath: '/media/x',
             sizes: '50vw',
         })
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('img').attr('src')).toBe('/media/x/photo-0123abcd-1200.jpg')
         expect($('source, img').map((_, el) => el.attribs.sizes).get()).toEqual(['50vw', '50vw', '50vw'])
@@ -100,7 +100,7 @@ describe('rewriteHtml markup (D6 contract)', () => {
 
     it('escapes attribute values it carries over', async () => {
         const { html } = await rewrite('<img src="/a.jpg" alt="&quot;Quotes&quot; &amp; <tags>">')
-        expect(load(html, null, false)('img').attr('alt')).toBe('"Quotes" & <tags>')
+        expect(load(html)('img').attr('alt')).toBe('"Quotes" & <tags>')
     })
 })
 
@@ -202,7 +202,7 @@ describe('rewriteHtml skip rules (D5)', () => {
                 setTimeout(() => resolve(hit(src.slice(1, 2))), delays[src]),
             )
         const { html } = await rewrite('<img src="/a.jpg"><img src="/b.jpg">', handle)
-        const imgs = load(html, null, false)('img')
+        const imgs = load(html)('img')
 
         expect(imgs.eq(0).attr('src')).toMatch(/^\/_img\/a-/)
         expect(imgs.eq(0).attr('loading')).toBe('eager')
@@ -215,7 +215,7 @@ describe('rewriteHtml per-image options (D7)', () => {
         const { html } = await rewrite('<img src="/a.jpg"><img src="/b.jpg">', async (src) =>
             src === '/a.jpg' ? { ...hit(), sizes: '50vw' } : hit(),
         )
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('picture').eq(0).find('source, img').map((_, el) => el.attribs.sizes).get())
             .toEqual(['50vw', '50vw', '50vw'])
@@ -227,7 +227,7 @@ describe('rewriteHtml per-image options (D7)', () => {
             '<img src="/a.jpg"><img src="/b.jpg" loading="lazy">',
             async (src) => ({ ...hit(), loading: src === '/a.jpg' ? 'lazy' : 'eager' }),
         )
-        const imgs = load(html, null, false)('img')
+        const imgs = load(html)('img')
 
         expect(imgs.eq(0).attr()).toMatchObject({ loading: 'lazy', decoding: 'async' })
         expect(imgs.eq(0).attr('fetchpriority')).toBeUndefined()
@@ -239,7 +239,7 @@ describe('rewriteHtml per-image options (D7)', () => {
             '<p><img src="/a.jpg?skip" alt="x"><img src="/b.jpg"></p>',
             async (src) => (src === '/a.jpg?skip' ? { src: '/a.jpg' } : hit()),
         )
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect(count).toBe(1)
         expect($('p > img').first().attr()).toEqual({ src: '/a.jpg', alt: 'x' })
@@ -268,7 +268,7 @@ describe('rewriteHtml <figure> from the title (D8)', () => {
 
     it('ignores whitespace around the image in its paragraph', async () => {
         const { html } = await figure('<p>\n  <img src="/a.jpg" title="Cap">\n</p><p>after</p>')
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('figure.nera-image > figcaption').text()).toBe('Cap')
         expect($('p')).toHaveLength(1)
@@ -279,13 +279,13 @@ describe('rewriteHtml <figure> from the title (D8)', () => {
         const { html } = await figure('<p><img src="/a.jpg" title="Cap"></p>', async () =>
             hit('a', { formats: ['jpeg'] }),
         )
-        const $ = load(html, null, false)
+        const $ = load(html)
         expect($('figure > img + figcaption')).toHaveLength(1)
     })
 
     it('escapes the caption text', async () => {
         const { html } = await figure('<p><img src="/a.jpg" title="&lt;b&gt;bold&lt;/b&gt; &amp; co"></p>')
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('figcaption').text()).toBe('<b>bold</b> & co')
         expect($('figcaption b')).toHaveLength(0)
@@ -299,7 +299,7 @@ describe('rewriteHtml <figure> from the title (D8)', () => {
         ['in a paragraph with attributes', '<p class="lead"><img src="/a.jpg" title="Cap"></p>'],
     ])('emits no figure and keeps the title %s', async (_, input) => {
         const { html } = await figure(input)
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('figure')).toHaveLength(0)
         expect($('picture img[src^="/_img/photo"]').first().attr('title')).toBe('Cap')
@@ -307,7 +307,7 @@ describe('rewriteHtml <figure> from the title (D8)', () => {
 
     it('emits no figure for an empty title, and keeps it', async () => {
         const { html } = await figure('<p><img src="/a.jpg" title=" "></p>')
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('figure')).toHaveLength(0)
         expect($('img').attr('title')).toBe(' ')
@@ -315,7 +315,7 @@ describe('rewriteHtml <figure> from the title (D8)', () => {
 
     it('keeps the title and emits no figure with figure: false', async () => {
         const { html } = await figure('<p><img src="/a.jpg" title="Cap"></p>', undefined, { figure: false })
-        const $ = load(html, null, false)
+        const $ = load(html)
 
         expect($('figure')).toHaveLength(0)
         expect($('p > picture img').attr('title')).toBe('Cap')
@@ -332,7 +332,7 @@ describe('placeholders in the markup (D10)', () => {
     const BLUR = 'data:image/webp;base64,UklGRiIAAABXRUJQ'
     const withPlaceholder = (extra) => async () => ({ image: { ...fakeImage(), ...extra } })
     const imgOf = async (html, extra) =>
-        load((await rewrite(html, withPlaceholder(extra))).html, null, false)('img')
+        load((await rewrite(html, withPlaceholder(extra))).html)('img')
 
     it('builds the style from color or blur, and nothing without either', () => {
         expect(placeholderStyle({ color: '#a1b2c3' })).toBe('background-color:#a1b2c3')

@@ -1,9 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { load } from 'cheerio'
 import sharp from 'sharp'
 import { describe, it, expect, beforeAll, vi } from 'vitest'
-import { buildSite, makeSite, readPublic, writeFiles } from '@nera-static/test-utils'
+import { $ as load, buildSite, makeSite, readPublic, writeFiles } from '@nera-static/test-utils'
 import { makeImages } from './fixtures/make-images.js'
 
 // End to end through core's real pipeline: a throwaway site in a temp dir

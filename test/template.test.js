@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { load } from 'cheerio'
+import { $ as load } from '@nera-static/test-utils'
 import pug from 'pug'
 import { describe, it, expect } from 'vitest'
 

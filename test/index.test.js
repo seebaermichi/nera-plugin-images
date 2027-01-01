@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { useSiteCwd } from '@nera-static/test-utils'
-import { load } from 'cheerio'
+import { $ as load, useSiteCwd } from '@nera-static/test-utils'
 import sharp from 'sharp'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { makeImages } from './fixtures/make-images.js'
@@ -120,7 +119,7 @@ describe('query parameters and figure (D7, D8)', () => {
     const run = async (content, href = '/index.html') => {
         const [page] = await getMetaData({ app: app(), pagesData: [pageWith(content, href)] })
         await getAssets()
-        return load(page.content, null, false)
+        return load(page.content)
     }
     const warnings = () => warn.mock.calls.map((c) => c.join(' ')).join('\n')
 
@@ -314,7 +313,7 @@ describe('placeholders (D10)', () => {
     const run = async () => {
         const [result] = await getMetaData({ app: app(), pagesData: [page] })
         await getAssets()
-        return { result, $: load(result.content, null, false) }
+        return { result, $: load(result.content) }
     }
 
     it('emits no style and no placeholder data by default', async () => {
