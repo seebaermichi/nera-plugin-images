@@ -1,4 +1,7 @@
-import { load } from 'cheerio'
+import {
+    attributesOf, childNodesOf, closestElement, createElement, elementsIn, getAttribute, parseFragment, removeAttribute,
+    replaceNode, serializeFragment, setAttribute,
+} from '@nera-static/plugin-utils/dom'
 import { MIME_TYPES } from './transform.js'
 
 // The content pass: every `<img>` in a page's rendered HTML
@@ -148,22 +151,18 @@ export function pictureData(image, { outputPath, sizes }) {
  * modern format and the fallback `<img>`; with none (`formats: []`), the
  * `<img>` alone, still with `srcset`.
  *
- * @param {import('cheerio').CheerioAPI} $
  * @param {object} original the original `<img>`'s attributes
  * @param {{ variants: object[], width: number, height: number }} image
  *     what `generate` returned (variants carry their cache `file`)
  * @param {{ outputPath: string, sizes: string, eager: boolean }} options
  */
-export function buildPicture($, original, image, { outputPath, sizes, eager }) {
+export function buildPicture(original, image, { outputPath, sizes, eager }) {
     const data = pictureData(image, { outputPath, sizes })
-    const img = $('<img>').attr(imgAttributes(original, data, eager))
+    const img = createElement('img', imgAttributes(original, data, eager))
     if (data.sources.length === 0) return img
 
-    const picture = $('<picture>')
-    for (const source of data.sources) {
-        picture.append($('<source>').attr({ type: source.type, srcset: source.srcset, sizes }))
-    }
-    return picture.append(img)
+    const sources = data.sources.map(({ type, srcset }) => createElement('source', { type, srcset, sizes }))
+    return createElement('picture', {}, [...sources, img])
 }
 
 const CAPTION_ATTR = 'title'
@@ -176,13 +175,13 @@ const CAPTION_ATTR = 'title'
  * figure replaces the paragraph. Anywhere else (inline with text, inside a
  * link, in raw HTML) the context may not allow a `<figure>`, so there is none.
  *
- * @returns {import('cheerio').Cheerio|null}
+ * @returns {object|null} a parse5 node
  */
 function figureSlot(node) {
-    const parent = node.parent()
-    if (!parent.is('p') || Object.keys(parent.attr() || {}).length > 0) return null
-    const alone = parent.contents().toArray().every((child) =>
-        child === node[0] || (child.type === 'text' && child.data.trim() === ''),
+    const parent = node.parentNode
+    if (parent.tagName !== 'p' || parent.attrs.length > 0) return null
+    const alone = childNodesOf(parent).every((child) =>
+        child === node || (child.nodeName === '#text' && child.value.trim() === ''),
     )
     return alone ? parent : null
 }
@@ -229,23 +228,22 @@ export async function rewriteHtml(html, { handle, outputPath, sizes, eagerFirst,
         return { html, count: 0 }
     }
 
-    const $ = load(html, null, false)
+    const fragment = parseFragment(html)
     let changed = false
     const candidates = []
 
-    $('img').each((_, el) => {
-        const node = $(el)
-        if (node.attr(SKIP_ATTR) !== undefined) {
-            node.removeAttr(SKIP_ATTR)
+    for (const node of elementsIn(fragment).filter((element) => element.tagName === 'img')) {
+        if (getAttribute(node, SKIP_ATTR) !== undefined) {
+            removeAttribute(node, SKIP_ATTR)
             changed = true
-            return
+            continue
         }
-        if (node.closest('picture').length > 0) return
-        if (node.attr('srcset') !== undefined) return
+        if (closestElement(node, (element) => element.tagName === 'picture')) continue
+        if (getAttribute(node, 'srcset') !== undefined) continue
         candidates.push(node)
-    })
+    }
 
-    const results = await Promise.all(candidates.map((node) => handle(node.attr('src') ?? '')))
+    const results = await Promise.all(candidates.map((node) => handle(getAttribute(node, 'src') ?? '')))
 
     let count = 0
     candidates.forEach((node, i) => {
@@ -253,14 +251,14 @@ export async function rewriteHtml(html, { handle, outputPath, sizes, eagerFirst,
         if (!result) return
 
         if (!result.image) {
-            if (result.src !== node.attr('src')) {
-                node.attr('src', result.src)
+            if (result.src !== getAttribute(node, 'src')) {
+                setAttribute(node, 'src', result.src)
                 changed = true
             }
             return
         }
 
-        const original = { ...node.attr() }
+        const original = attributesOf(node)
         if (result.loading) original.loading = result.loading
 
         const title = original[CAPTION_ATTR]
@@ -268,21 +266,17 @@ export async function rewriteHtml(html, { handle, outputPath, sizes, eagerFirst,
         if (slot) delete original[CAPTION_ATTR]
 
         const eager = eagerFirst && count === 0
-        const picture = buildPicture($, original, result.image, {
+        const picture = buildPicture(original, result.image, {
             outputPath,
             sizes: result.sizes || sizes,
             eager,
         })
 
         if (slot) {
-            slot.replaceWith(
-                $('<figure>')
-                    .addClass('nera-image')
-                    .append(picture)
-                    .append($('<figcaption>').addClass('nera-image__caption').text(title)),
-            )
+            const caption = createElement('figcaption', { class: 'nera-image__caption' }, [title])
+            replaceNode(slot, [createElement('figure', { class: 'nera-image' }, [picture, caption])])
         } else {
-            node.replaceWith(picture)
+            replaceNode(node, [picture])
         }
         count++
         changed = true
@@ -290,5 +284,5 @@ export async function rewriteHtml(html, { handle, outputPath, sizes, eagerFirst,
 
     // Re-serializing can normalize unrelated markup (entities, quoting), so a
     // page without a rewritten image keeps its exact original string.
-    return { html: changed ? $.html() : html, count }
+    return { html: changed ? serializeFragment(fragment) : html, count }
 }

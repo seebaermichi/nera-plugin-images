@@ -379,3 +379,53 @@ describe('placeholders in the markup (D10)', () => {
         expect(plain).not.toHaveProperty('transparent')
     })
 })
+
+describe('what rewriteHtml reads and writes, as exact strings', () => {
+    const plain = async () => hit('p', { formats: ['jpeg'] })
+    const srcset = '/_img/p-0123abcd-480.jpg 480w, /_img/p-0123abcd-800.jpg 800w, /_img/p-0123abcd-1200.jpg 1200w'
+    const img = (rest = '') => [
+        `<img src="/_img/p-0123abcd-1200.jpg" srcset="${srcset}" sizes="100vw" width="1200" height="900"`,
+        `${rest} loading="lazy" decoding="async">`,
+    ].join('')
+    const run = async (html, options) => (await rewrite(html, plain, { eagerFirst: false, ...options })).html
+
+    it('escapes & and <b> in a caption', async () => {
+        const caption = '<figcaption class="nera-image__caption">A &amp; &lt;b&gt;</figcaption>'
+        expect(await run('<p><img src="/p.jpg" title="A &amp; &lt;b&gt;"></p>', { figure: 'title' }))
+            .toBe(`<figure class="nera-image">${img()}${caption}</figure>`)
+    })
+
+    it('escapes & and <b> in a title that stays an attribute', async () => {
+        expect(await run('<p><img src="/p.jpg" title="A &amp; &lt;b&gt;"></p>'))
+            .toBe(`<p>${img(' title="A &amp; &lt;b&gt;"')}</p>`)
+    })
+
+    it.each([
+        ['a comment beside it', '<p><!-- x -->', '</p>'],
+        ['an attribute on the paragraph', '<p class="x">', '</p>'],
+        ['no paragraph around it', '', ''],
+    ])('makes no <figure> with %s', async (_, before, after) => {
+        expect(await run(`${before}<img src="/p.jpg" title="T">${after}`, { figure: 'title' }))
+            .toBe(`${before}${img(' title="T"')}${after}`)
+    })
+
+    it('makes a <figure> with a non-breaking space beside the image', async () => {
+        expect(await run('<p>&nbsp;<img src="/p.jpg" title="T"></p>', { figure: 'title' })).toMatch(/^<figure /)
+    })
+
+    it('carries over attributes without a value', async () => {
+        const html = await run('<img src="/p.jpg" hidden loading>')
+        expect(html).toContain(' hidden=""')
+        expect(html).toContain(' loading=""')
+    })
+
+    it('processes an image inside <template>, and counts an empty srcset as set', async () => {
+        expect(await run('<template><img src="/p.jpg"></template>')).toBe(`<template>${img()}</template>`)
+        expect(await run('<img src="/p.jpg" srcset="">')).toBe('<img src="/p.jpg" srcset="">')
+    })
+
+    it('removes data-nera-skip and keeps the rest in its order', async () => {
+        expect(await run('<img class="a" data-nera-skip src="/p.jpg" alt="b">'))
+            .toBe('<img class="a" src="/p.jpg" alt="b">')
+    })
+})
